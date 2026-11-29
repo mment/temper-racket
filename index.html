@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#11130f" />
+    <title>Vocal Cords</title>
+    <meta
+      name="description"
+      content="A tennis-string instrument by Temper. Pluck the strings, find your tension, and make the court sing."
+    />
+    <link rel="icon" href="./favicon.svg" />
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="license" href="./audio/CREDITS.txt" />
+  </head>
+  <body data-mode="sound" class="arriving">
+    <main>
+      <canvas
+        id="court"
+        tabindex="0"
+        aria-label="Interactive tennis strings. Drag to strum, or play ascending notes with Q W E A S D Y X C. Z also works in place of Y."
+      ></canvas>
+      <div id="keymap" aria-hidden="true"></div>
+    </main>
+    <!-- What is always to hand, whether or not the panel is showing: the mode,
+         the mute, and (added by settings.js) the settings button beside them. -->
+    <div class="top-controls">
+      <div class="mode-switch" role="group" aria-label="Experience mode">
+        <button id="mode-sound" aria-pressed="true">Sound</button
+        ><button id="mode-stencil" aria-pressed="false">Stencil</button>
+      </div>
+      <div class="actions">
+        <button id="sound" role="switch" aria-checked="true" aria-label="Sound" title="Mute sound">
+          <svg
+            viewBox="0 0 24 24"
+            width="20"
+            height="20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M11 5 6 9H3v6h3l5 4Z" />
+            <path class="sound-waves" d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" />
+            <path class="sound-slash" d="m15 9 6 6m0-6-6 6" />
+          </svg>
+        </button>
+      </div>
+    </div>
+    <section class="dock" aria-label="Controls and test data">
+      <!-- The tab rides above the dock's top edge, so it is still there to pull
+           the dock back up by when the dock has slid off the screen. -->
+      <button
+        type="button"
+        class="panel-tab"
+        id="panel-tab"
+        aria-controls="panel-face"
+        aria-expanded="true"
+        title="Hide the panel (P)"
+      >
+        <svg
+          viewBox="0 0 12 8"
+          width="10"
+          height="7"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="m1 1.5 5 5 5-5" />
+        </svg>
+        Panel
+      </button>
+      <span id="hint" role="status"></span>
+      <div class="dock-face" id="panel-face">
+        <div class="lab-graphs" role="group" aria-label="Manufacturer test data">
+          <div class="lab-graph" id="graph-stretch" tabindex="0"></div>
+          <div class="lab-graph" id="graph-hysteresis" tabindex="0"></div>
+          <div class="lab-graph" id="graph-relax" tabindex="0"></div>
+          <div class="lab-graph" id="graph-vibe"></div>
+        </div>
+        <div class="lab-graph" id="graph-spin" tabindex="0"></div>
+        <!-- Tension is set where the racket is strung and restrung. -->
+        <div class="lab-graph" id="graph-wear">
+          <div class="tension control">
+            <span class="tension-read">
+              <label for="tension">Tension:</label>
+              <output id="tensionValue" for="tension">24.0</output>
+              <button type="button" id="unit" title="Show in pounds">KG</button>
+            </span>
+            <input id="tension" type="range" min="16" max="32" step="0.5" value="24" />
+          </div>
+        </div>
+        <footer aria-label="Settings">
+          <div id="stencil-tools" hidden>
+            <div id="stencil-presets" aria-label="Stencil presets">
+              <div class="preset-panel" role="group" aria-label="Stencil examples">
+                <button type="button" data-stencil="temper" title="Add TEMPER stencil">
+                  <canvas
+                    class="preset-preview"
+                    width="160"
+                    height="120"
+                    aria-hidden="true"
+                  ></canvas
+                  ><span>TEMPER</span></button
+                ><button type="button" data-stencil="monogram" title="Add Monogram stencil">
+                  <canvas
+                    class="preset-preview"
+                    width="160"
+                    height="120"
+                    aria-hidden="true"
+                  ></canvas
+                  ><span>Monogram</span></button
+                ><button type="button" data-stencil="cross" title="Add Cross stencil">
+                  <canvas
+                    class="preset-preview"
+                    width="160"
+                    height="120"
+                    aria-hidden="true"
+                  ></canvas
+                  ><span>Cross</span></button
+                ><button type="button" data-stencil="stripes" title="Add Stripes stencil">
+                  <canvas
+                    class="preset-preview"
+                    width="160"
+                    height="120"
+                    aria-hidden="true"
+                  ></canvas
+                  ><span>Stripes</span></button
+                ><button type="button" data-stencil="target" title="Add Target stencil">
+                  <canvas
+                    class="preset-preview"
+                    width="160"
+                    height="120"
+                    aria-hidden="true"
+                  ></canvas
+                  ><span>Target</span>
+                </button>
+              </div>
+            </div>
+            <div class="ink-choice">
+              <label for="ink-color">Ink</label
+              ><input id="ink-color" type="color" value="#ffffff" aria-label="Ink colour" />
+            </div>
+            <div class="brush-control">
+              <label for="brush-size">Brush <output id="brush-value">64 px</output></label
+              ><input id="brush-size" type="range" min="16" max="160" value="64" />
+            </div>
+            <button id="eraser" aria-pressed="false">Eraser</button><button id="undo">Undo</button
+            ><button id="clear-ink">Clear</button>
+          </div>
+        </footer>
+      </div>
+    </section>
+    <div id="play-cursor" aria-hidden="true"></div>
+    <script src="./graphs.js"></script>
+    <script src="./cockpit.js"></script>
+    <script src="./settings.js"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>

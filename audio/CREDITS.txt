@@ -1,0 +1,11 @@
+Vocal samples: FluidR3 GM by Frank Wen and contributors, rendered by Benjamin Gleitzman.
+Source: https://github.com/gleitz/midi-js-soundfonts/tree/gh-pages/FluidR3_GM
+License: Creative Commons Attribution 3.0, https://creativecommons.org/licenses/by/3.0/
+Selected choir_aahs and voice_oohs notes extracted without audio modification. Playback pitches and envelopes vary in the application.
+
+Tennis groans: five excerpts from "strenuous_grunts" by takareads.
+Source: https://freesound.org/people/takareads/sounds/841313/
+License: Creative Commons Zero (CC0 1.0), https://creativecommons.org/publicdomain/zero/1.0/
+Trimmed into individual hits, converted to mono, peak-normalized, and faded at the edges. Random playback and pitch changes are applied in the experience. These are generic exertion recordings, not recordings of named tennis players.
+
+Opera quartet: sound design using the credited FluidR3 Ah/Oh samples above. Four-part voicing, vowel crossfades, sustain loops, vibrato, and generated room reverb. Inspired by the interaction of vocal registers and vowels in Blob Opera; no Google audio, model, or code is used.

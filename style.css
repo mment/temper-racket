@@ -1,0 +1,2412 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&display=swap');
+:root {
+  color-scheme: light;
+  --bg: #d5d7d8;
+  --ink: #141617;
+  --muted: #555b5e;
+  --line: #14161730;
+  --acid: #15191a;
+  --panel: #f6f7f4eb;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    16px 'DM Sans',
+    Arial,
+    sans-serif;
+}
+button,
+a,
+input,
+select {
+  -webkit-tap-highlight-color: transparent;
+}
+button,
+select {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+button {
+  background: none;
+  border: 0;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+canvas:focus-visible {
+  outline: 2px solid #303c43;
+  outline-offset: 5px;
+}
+main {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 38% 30%, #f4f5f5 0%, #d8dbdd 58%, #b5babc 100%);
+}
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+header {
+  position: fixed;
+  inset: 24px 28px auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 3;
+  pointer-events: none;
+}
+.brand,
+.edition,
+.round {
+  background: var(--panel);
+  box-shadow: 0 2px 18px #1111110c;
+  backdrop-filter: blur(12px);
+}
+.brand {
+  pointer-events: auto;
+  text-decoration: none;
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 30px;
+  letter-spacing: -2px;
+  padding: 8px 17px 10px;
+  border-radius: 2px;
+}
+.brand span {
+  font-size: 12px;
+  vertical-align: top;
+  margin-left: 3px;
+  letter-spacing: 0;
+}
+.edition,
+.eyebrow,
+.label,
+label,
+.readout,
+.sound,
+.endpoints,
+.units {
+  font-size: 12px;
+  letter-spacing: 1.4px;
+}
+.edition {
+  padding: 14px 18px;
+  color: var(--muted);
+  border-radius: 2px;
+}
+.round {
+  pointer-events: auto;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  font-size: 18px;
+}
+.intro {
+  position: absolute;
+  left: 28px;
+  top: 104px;
+  pointer-events: none;
+  z-index: 1;
+  background: var(--panel);
+  padding: 25px 28px 24px;
+  border-radius: 2px;
+  backdrop-filter: blur(14px);
+  box-shadow: 0 8px 40px #1111110a;
+}
+.eyebrow {
+  color: var(--muted);
+  margin: 0 0 20px;
+  font-size: 12px;
+  letter-spacing: 1.5px;
+}
+h1 {
+  font:
+    normal clamp(64px, 6.7vw, 104px) / 0.87 'Instrument Serif',
+    Georgia,
+    serif;
+  letter-spacing: -3px;
+  margin: 0;
+}
+h1 i {
+  font-weight: normal;
+}
+.sub {
+  display: none;
+}
+.readout {
+  position: absolute;
+  right: 28px;
+  top: 104px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: right;
+  background: var(--panel);
+  backdrop-filter: blur(12px);
+  padding: 15px 18px;
+  border-radius: 2px;
+  pointer-events: none;
+}
+.readout span + span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.cue {
+  position: absolute;
+  bottom: 203px;
+  left: 28px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  background: var(--panel);
+  padding: 8px 14px;
+  border-radius: 2px;
+  color: var(--muted);
+  font-size: 14px;
+  max-width: calc(100% - 220px);
+  pointer-events: none;
+  backdrop-filter: blur(12px);
+}
+.cross {
+  font-size: 24px;
+  color: var(--ink);
+}
+.sound {
+  position: absolute;
+  right: 28px;
+  bottom: 203px;
+  background: var(--panel);
+  padding: 15px 18px;
+  border-radius: 2px;
+  backdrop-filter: blur(12px);
+  font-size: 12px;
+}
+.sound span {
+  margin-left: 12px;
+}
+footer {
+  position: fixed;
+  z-index: 3;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  left: 28px;
+  right: 28px;
+  max-width: 1030px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1fr;
+  align-items: center;
+  gap: 30px;
+  padding: 22px 26px;
+  background: var(--panel);
+  border: 1px solid #ffffff85;
+  border-radius: 2px;
+  box-shadow: 0 12px 50px #18212626;
+  backdrop-filter: blur(18px);
+}
+.control {
+  min-width: 0;
+}
+.label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+label {
+  color: var(--muted);
+  font-size: 12px;
+}
+.units {
+  display: flex;
+  gap: 5px;
+}
+.units button {
+  font-size: 12px;
+  color: var(--muted);
+  padding: 6px;
+}
+.units button[aria-pressed='true'] {
+  color: var(--ink);
+  border-bottom: 1px solid var(--ink);
+}
+.sliderrow {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 4px 0;
+}
+.sliderrow input {
+  width: 100%;
+  accent-color: #202528;
+  cursor: pointer;
+  height: 30px;
+}
+.sliderrow output {
+  font:
+    42px 'Instrument Serif',
+    Georgia,
+    serif;
+  min-width: 68px;
+}
+.sliderrow output span {
+  color: var(--muted);
+}
+.endpoints {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 1px;
+  padding-right: 86px;
+}
+.voice {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  border-left: 1px solid var(--line);
+  padding-left: 26px;
+}
+.voice select {
+  font-size: 21px;
+  background: transparent;
+  border: 0;
+  max-width: 100%;
+  padding: 0 6px 0 0;
+}
+.voice select option {
+  background: #f5f5f3;
+}
+.muted {
+  color: var(--muted);
+  font-size: 13px;
+}
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.actions button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 13px 16px;
+  border: 1px solid var(--line);
+  font-size: 14px;
+  border-radius: 2px;
+}
+.actions button:hover {
+  border-color: var(--ink);
+}
+.actions button:last-child {
+  background: #202527;
+  color: #fff;
+  border-color: #202527;
+}
+dialog {
+  background: #f5f6f3;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  padding: 40px;
+  max-width: 510px;
+  width: calc(100% - 32px);
+}
+dialog::backdrop {
+  background: #18202480;
+  backdrop-filter: blur(8px);
+}
+dialog .round {
+  float: right;
+}
+h2 {
+  font:
+    52px/1 'Instrument Serif',
+    Georgia,
+    serif;
+  margin: 25px 0;
+}
+dialog p {
+  line-height: 1.65;
+}
+@media (max-width: 700px) {
+  header {
+    inset: 16px 16px auto;
+  }
+  .brand {
+    font-size: 27px;
+    padding: 7px 13px 9px;
+  }
+  .edition {
+    display: none;
+  }
+  .intro {
+    left: 16px;
+    top: 82px;
+    padding: 20px;
+  }
+  .intro .eyebrow {
+    display: none;
+  }
+  h1 {
+    font-size: 66px;
+    letter-spacing: -2px;
+  }
+  .readout {
+    right: 16px;
+    top: 82px;
+    font-size: 12px;
+    padding: 12px;
+    letter-spacing: 0.5px;
+    max-width: 46%;
+  }
+  .readout span + span {
+    font-size: 12px;
+  }
+  .cue {
+    left: 16px;
+    bottom: 258px;
+    font-size: 12px;
+    max-width: calc(100% - 132px);
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .cross {
+    font-size: 20px;
+  }
+  .sound {
+    right: 16px;
+    bottom: 258px;
+    padding: 13px 10px;
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+  .sound span {
+    display: none;
+  }
+  footer {
+    left: 16px;
+    right: 16px;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    grid-template-columns: 1.15fr 1fr;
+    gap: 18px 16px;
+    padding: 18px 16px;
+  }
+  .voice {
+    padding-left: 16px;
+    gap: 12px;
+  }
+  .voice select {
+    font-size: 17px;
+  }
+  .voice .muted {
+    font-size: 12px;
+  }
+  .actions {
+    grid-column: 1/-1;
+    flex-direction: row;
+  }
+  .actions button {
+    flex: 1;
+    padding: 12px;
+    font-size: 14px;
+    gap: 8px;
+  }
+  .sliderrow {
+    gap: 8px;
+  }
+  .sliderrow output {
+    font-size: 36px;
+    min-width: 54px;
+  }
+  .endpoints {
+    font-size: 9px;
+    letter-spacing: 0;
+    padding-right: 62px;
+  }
+  label {
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+  .units {
+    gap: 0;
+  }
+  .units button {
+    font-size: 12px;
+    padding: 4px;
+  }
+  .sliderrow input {
+    min-width: 0;
+  }
+  dialog {
+    padding: 26px;
+  }
+}
+@media (max-height: 570px) and (min-width: 701px) {
+  .intro {
+    top: 88px;
+    padding: 16px 22px;
+  }
+  h1 {
+    font-size: 62px;
+  }
+  .intro .eyebrow {
+    display: none;
+  }
+  .cue,
+  .sound {
+    bottom: 185px;
+  }
+  footer {
+    padding: 14px 22px;
+    bottom: 16px;
+  }
+}
+@media (max-height: 650px) and (max-width: 700px) {
+  .intro {
+    top: 76px;
+    padding: 14px;
+  }
+  h1 {
+    font-size: 50px;
+  }
+  .readout {
+    top: 76px;
+  }
+  .cue,
+  .sound {
+    bottom: 242px;
+  }
+  footer {
+    padding: 12px;
+    gap: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto;
+  }
+}
+
+#hint:empty {
+  display: none;
+}
+#hint {
+  grid-column: 1/-1;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+:root {
+  color-scheme: dark;
+  --bg: #050607;
+  --ink: #d4d8dc;
+  --muted: #949aa1;
+  --line: #ffffff24;
+  --acid: #d4d8dc;
+  --panel: #121519e8;
+}
+main {
+  background: radial-gradient(ellipse at 38% 30%, #101316 0%, #080a0c 50%, #030405 100%);
+}
+footer {
+  background: var(--panel);
+  border-color: #ffffff16;
+  box-shadow: 0 12px 50px #0008;
+}
+.sliderrow input {
+  accent-color: #b4bcc4;
+}
+.voice select option {
+  background: #15191d;
+}
+.actions button:last-child {
+  background: #cbd0d5;
+  color: #101316;
+  border-color: #cbd0d5;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+canvas:focus-visible {
+  outline-color: #c4cbd2;
+}
+
+#keymap {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  pointer-events: none;
+}
+.key-zone {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  transition:
+    background 0.25s,
+    border-color 0.25s;
+}
+.key-zone kbd {
+  font:
+    500 20px 'DM Sans',
+    Arial,
+    sans-serif;
+  color: #d5dbe0;
+  background: #0c1013cc;
+  border: 1px solid #ffffff30;
+  padding: 8px 12px;
+  border-radius: 2px;
+  opacity: 0;
+}
+.key-zone > span {
+  color: #b3bdc5;
+  font-size: 12px;
+  opacity: 0;
+  text-shadow: 0 1px 6px #000;
+}
+#keymap.show .key-zone {
+  border-color: #ffffff0d;
+}
+#keymap.show kbd,
+#keymap.show .key-zone > span,
+.key-zone.active kbd,
+.key-zone.active > span {
+  opacity: 1;
+}
+.key-zone.active {
+  background: #9ac5e016;
+  border-color: #accde535;
+}
+.key-zone.active kbd {
+  background: #cad9e4;
+  color: #101619;
+}
+.keyboard-setting {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  margin-top: -10px;
+}
+.keyboard-setting button {
+  font-size: 14px;
+  border: 1px solid var(--line);
+  padding: 7px 12px;
+  border-radius: 2px;
+  white-space: nowrap;
+}
+.keyboard-setting span {
+  font-size: 12px;
+  color: var(--muted);
+}
+@media (max-width: 700px) {
+  .keyboard-setting {
+    gap: 10px;
+  }
+  .keyboard-setting span {
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  .key-zone {
+    gap: 5px;
+    flex-direction: column;
+  }
+  .key-zone kbd {
+    font-size: 16px;
+    padding: 5px 9px;
+  }
+}
+
+#sound {
+  gap: 10px;
+  justify-content: flex-start;
+}
+.sound-state {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+}
+.switch-track {
+  width: 34px;
+  height: 20px;
+  flex-shrink: 0;
+  border-radius: 2px;
+  background: #454b50;
+  padding: 3px;
+  transition: background 0.15s;
+}
+.switch-track > span {
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #edf1f3;
+  transition: transform 0.15s;
+}
+#sound[aria-checked='true'] .switch-track {
+  background: #8caaa0;
+}
+#sound[aria-checked='true'] .switch-track > span {
+  transform: translateX(14px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .switch-track,
+  .switch-track > span {
+    transition: none;
+  }
+}
+
+.lab-graphs {
+  position: fixed;
+  z-index: 4;
+  top: 14px;
+  left: 16px;
+  right: 16px;
+  max-width: 880px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  pointer-events: none;
+}
+.lab-graph {
+  pointer-events: auto;
+  background: #0b0e12;
+  border: 1px solid #ffffff18;
+  border-radius: 2px;
+  padding: 10px 12px 8px;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+  min-width: 0;
+}
+.graph-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 14px;
+}
+.graph-head output {
+  color: #d6e5b2;
+  font-variant-numeric: tabular-nums;
+}
+.graph-reference {
+  color: #a3acb2;
+  font-size: 12px;
+  margin-top: 5px;
+}
+.lab-graph svg {
+  display: block;
+  width: 100%;
+  height: 82px;
+  overflow: visible;
+  touch-action: pan-y;
+}
+.graph-note {
+  font-size: 12px;
+  color: #89949d;
+  display: block;
+}
+.lab-graph:focus-visible {
+  outline: 2px solid #c9d89e;
+  outline-offset: 3px;
+}
+@media (max-width: 700px) {
+  .lab-graphs {
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    gap: 5px;
+  }
+  .lab-graph {
+    padding: 8px 6px;
+  }
+  .graph-head {
+    flex-direction: column;
+    gap: 3px;
+    font-size: 12px;
+  }
+  .graph-reference {
+    font-size: 10px;
+    min-height: 26px;
+  }
+  .lab-graph svg {
+    height: 55px;
+  }
+  .graph-note {
+    font-size: 10px;
+    line-height: 1.25;
+    min-height: 25px;
+  }
+}
+
+.mode-switch {
+  grid-column: 1/-1;
+  display: flex;
+  width: fit-content;
+  padding: 3px;
+  gap: 3px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  margin-bottom: -12px;
+}
+.mode-switch button {
+  font-size: 14px;
+  padding: 9px 24px;
+  border-radius: 2px;
+  color: var(--muted);
+}
+.mode-switch button[aria-pressed='true'] {
+  background: #e5e8eb;
+  color: #111519;
+}
+#stencil-tools {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+#stencil-tools[hidden] {
+  display: none;
+}
+#stencil-tools button {
+  border: 1px solid var(--line);
+  padding: 10px 14px;
+  border-radius: 2px;
+  font-size: 14px;
+}
+#stencil-tools button[aria-pressed='true'] {
+  background: #e5e8eb;
+  color: #111519;
+}
+#stencil-tools button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.ink-choice {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.ink-choice input {
+  width: 38px;
+  height: 38px;
+  padding: 2px;
+  background: none;
+  border: 1px solid var(--line);
+  cursor: pointer;
+}
+.brush-control {
+  flex: 1;
+  min-width: 100px;
+}
+.brush-control label {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  letter-spacing: 0;
+}
+.brush-control input {
+  width: 100%;
+  accent-color: #fff;
+}
+.ink-choice label {
+  font-size: 14px;
+  letter-spacing: 0;
+}
+body[data-mode='stencil'] footer > .control,
+body[data-mode='stencil'] footer > .actions,
+body[data-mode='stencil'] .keyboard-setting,
+body[data-mode='stencil'] .lab-graphs,
+body[data-mode='stencil'] #keymap {
+  display: none;
+}
+body[data-mode='stencil'] footer {
+  max-width: 760px;
+}
+.graph-head output {
+  color: #fff;
+}
+.lab-graph {
+  box-shadow: none;
+}
+.lab-graph:focus-visible {
+  outline-color: #fff;
+}
+@media (max-width: 700px) {
+  #stencil-tools {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .brush-control {
+    flex: 1;
+  }
+  .ink-choice {
+    flex-shrink: 0;
+  }
+  #stencil-tools button {
+    flex: 1;
+  }
+  .mode-switch {
+    margin-bottom: 0;
+  }
+  .mode-switch button {
+    padding: 8px 22px;
+  }
+  footer {
+    gap: 14px 16px;
+  }
+}
+
+/* Compact floating instrument controls. */
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  max-width: 820px;
+  gap: 14px;
+  padding: 10px 12px;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  align-items: center;
+}
+.mode-switch {
+  flex: none;
+  margin: 0;
+  gap: 2px;
+  padding: 2px;
+}
+.mode-switch button {
+  padding: 10px 12px;
+  font-size: 14px;
+}
+.tension {
+  flex: 1;
+  min-width: 180px;
+}
+.label label,
+.voice > label {
+  font-size: 12px;
+  letter-spacing: 0.3px;
+}
+.units button {
+  padding: 2px 5px;
+  font-size: 12px;
+}
+.sliderrow {
+  gap: 10px;
+  margin: 0;
+}
+.sliderrow output {
+  font-size: 27px;
+  min-width: 48px;
+}
+.sliderrow input {
+  height: 24px;
+}
+.voice {
+  flex: 0 0 106px;
+  padding-left: 14px;
+  gap: 5px;
+}
+.voice select {
+  font-size: 16px;
+}
+.actions {
+  flex: none;
+  flex-direction: row;
+  gap: 6px;
+}
+.actions button,
+.actions button:last-child,
+#sound {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 8px;
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+}
+.actions button:hover {
+  background: #ffffff10;
+}
+.sound-slash {
+  display: none;
+}
+#sound[aria-checked='false'] .sound-waves {
+  display: none;
+}
+#sound[aria-checked='false'] .sound-slash {
+  display: block;
+}
+#sound[aria-checked='false'] {
+  color: var(--muted);
+}
+#hint {
+  flex-basis: 100%;
+  font-size: 12px;
+}
+#keymap {
+  display: none;
+}
+body[data-mode='stencil'] footer {
+  max-width: 850px;
+}
+#stencil-tools {
+  flex: 1;
+  gap: 10px;
+}
+#stencil-tools button {
+  padding: 10px;
+  font-size: 14px;
+}
+.ink-choice {
+  gap: 6px;
+}
+.ink-choice input {
+  width: 32px;
+  height: 32px;
+}
+.brush-control {
+  min-width: 110px;
+}
+.brush-control label,
+.ink-choice label {
+  font-size: 12px;
+}
+.brush-control input {
+  height: 22px;
+  margin: 0;
+}
+#play-cursor {
+  position: fixed;
+  z-index: 2;
+  pointer-events: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.4);
+  transform: translate(-50%, -50%);
+  display: none;
+}
+body[data-mode='stencil'] #play-cursor {
+  width: var(--brush-size, 64px);
+  height: var(--brush-size, 64px);
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  box-shadow: 0 0 1px #000;
+}
+@media (hover: hover) and (pointer: fine) {
+  #court {
+    cursor: none;
+  }
+  #play-cursor.visible {
+    display: block;
+  }
+}
+@media (max-width: 700px) {
+  footer {
+    left: 10px;
+    right: 10px;
+    gap: 10px;
+    padding: 10px;
+    max-width: 430px;
+  }
+  .mode-switch {
+    order: 0;
+  }
+  .actions {
+    order: 1;
+    margin-left: auto;
+  }
+  .tension {
+    order: 2;
+    flex: 1;
+    min-width: 0;
+  }
+  .voice {
+    order: 3;
+    flex: 0 0 110px;
+  }
+  .mode-switch button {
+    padding: 9px 12px;
+  }
+  #hint {
+    order: 5;
+  }
+  #stencil-tools {
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  #stencil-tools .brush-control {
+    flex: 1;
+  }
+  #stencil-tools button {
+    flex: 1;
+  }
+  .ink-choice input {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+#play-cursor.pressed {
+  background: rgba(255, 255, 255, 0.65);
+}
+body[data-mode='stencil'] #play-cursor.pressed {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: #fff;
+}
+
+#stencil-presets {
+  flex: none;
+}
+#stencil-presets summary {
+  list-style: none;
+  cursor: pointer;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  padding: 10px;
+  font-size: 14px;
+}
+#stencil-presets summary::-webkit-details-marker {
+  display: none;
+}
+#stencil-presets summary:focus-visible {
+  outline: 2px solid #c4cbd2;
+  outline-offset: 3px;
+}
+#stencil-presets[open] summary {
+  background: #e5e8eb;
+  color: #111519;
+}
+.preset-panel {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 0;
+  right: 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  padding: 12px;
+  background: #121519f5;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  box-shadow: 0 10px 35px #0008;
+  backdrop-filter: blur(18px);
+}
+#stencil-tools .preset-panel button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px 6px;
+  font-size: 12px;
+}
+#stencil-tools .preset-panel button:hover {
+  background: #ffffff0e;
+  border-color: #ffffff88;
+}
+.preset-preview {
+  display: flex;
+  height: 48px;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font:
+    bold 42px Arial,
+    sans-serif;
+}
+.preset-temper {
+  font-size: 16px;
+  font-weight: 900;
+}
+.preset-stripes {
+  font-size: 38px;
+  letter-spacing: 2px;
+}
+.preset-target {
+  font-size: 48px;
+}
+#stencil-tools {
+  flex-wrap: wrap;
+}
+.brush-control {
+  max-width: 200px;
+}
+@media (max-width: 700px) {
+  .preset-panel {
+    gap: 5px;
+    padding: 8px;
+  }
+  #stencil-tools .preset-panel button {
+    font-size: 12px;
+    padding: 10px 3px;
+  }
+  .preset-temper {
+    font-size: 11px;
+  }
+  .preset-preview {
+    height: 38px;
+  }
+  #stencil-tools > .brush-control {
+    min-width: 90px;
+    max-width: none;
+  }
+}
+
+/* Always-visible stencil previews; solid charts prevent ball reflections. */
+.lab-graph {
+  background: #0b0e12;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}
+#stencil-presets {
+  flex-basis: 100%;
+  order: 10;
+  min-width: 0;
+}
+.preset-panel {
+  position: static;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  padding: 8px 0 0;
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+#stencil-tools .preset-panel button {
+  gap: 4px;
+  padding: 5px 3px;
+}
+.preset-preview {
+  display: block;
+  width: 100%;
+  height: 44px;
+  object-fit: contain;
+  cursor: pointer;
+  touch-action: auto;
+  pointer-events: none;
+}
+body[data-mode='stencil'] footer {
+  max-width: 850px;
+  align-items: flex-start;
+}
+body[data-mode='stencil'] #stencil-tools {
+  min-width: 0;
+}
+@media (max-width: 700px) {
+  #stencil-tools .preset-panel button {
+    padding: 5px 2px;
+  }
+  .preset-preview {
+    height: 36px;
+  }
+}
+
+.lab-graphs,
+.lab-graph,
+.lab-graph * {
+  box-shadow: none;
+  text-shadow: none;
+  filter: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.lab-graph {
+  isolation: isolate;
+  opacity: 1;
+  background: #0b0e12;
+}
+
+.voice {
+  flex-basis: 140px;
+}
+@media (max-width: 700px) {
+  .voice {
+    flex-basis: 140px;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   The dock. The charts used to run along the top of the screen and the control
+   bar along the bottom; they now sit together at the foot, charts over bar, as
+   one block that can be slid away.
+   -------------------------------------------------------------------------- */
+.dock {
+  position: fixed;
+  z-index: 4;
+  left: 16px;
+  right: 16px;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  max-width: 880px;
+  margin: 0 auto;
+  pointer-events: none;
+  transition: transform 0.5s cubic-bezier(0.3, 0.85, 0.3, 1);
+}
+.dock-face {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.dock .lab-graphs,
+.dock footer {
+  position: static;
+  max-width: none;
+  margin: 0;
+}
+.dock footer {
+  pointer-events: auto;
+}
+/* By its own height and the gap under it, so nothing of it is left showing. */
+.dock.stowed {
+  transform: translateY(calc(100% + max(16px, env(safe-area-inset-bottom))));
+}
+.panel-tab {
+  pointer-events: auto;
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px;
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--panel);
+  border: 1px solid #ffffff16;
+  border-radius: 2px;
+}
+.panel-tab:hover {
+  color: var(--ink);
+}
+.panel-tab svg {
+  transition: transform 0.3s;
+}
+.stowed .panel-tab svg {
+  transform: rotate(180deg);
+}
+@media (max-width: 700px) {
+  .dock {
+    left: 10px;
+    right: 10px;
+    max-width: 430px;
+  }
+  .dock-face {
+    gap: 6px;
+  }
+  /* On a phone the switches take the first row and the tension slider the
+     second, instead of being squeezed in beside the switches. */
+  .dock .tension {
+    flex: 1 1 140px;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Settings: a sheet down the right-hand side, in the same dark glass as the
+   control bar. Groups that fold, one row to a value, each with its figure
+   beside it.
+   -------------------------------------------------------------------------- */
+#tune-toggle,
+#tune {
+  position: fixed;
+  z-index: 6;
+  right: 16px;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid #ffffff16;
+  border-radius: 2px;
+  box-shadow: 0 12px 50px #0008;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+#tune-toggle {
+  top: 16px;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+#tune-toggle:hover {
+  color: var(--ink);
+}
+#tune-toggle[aria-expanded='true'] {
+  background: #e5e8eb;
+  color: #111519;
+}
+#tune {
+  top: 62px;
+  width: 364px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 78px);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff30 transparent;
+  font-size: 12px;
+}
+#tune[hidden] {
+  display: none;
+}
+#tune header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px;
+  background: #121519;
+  border-bottom: 1px solid var(--line);
+}
+#tune header strong {
+  font-size: 14px;
+  font-weight: 500;
+}
+.tune-status {
+  flex: 1;
+  text-align: right;
+  color: var(--muted);
+}
+#tune button {
+  padding: 5px 9px;
+  font-size: 12px;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+}
+#tune button:hover {
+  border-color: #ffffff59;
+  background: #ffffff0f;
+}
+#tune details {
+  border-top: 1px solid var(--line);
+  padding: 0 12px;
+}
+#tune header + .tune-spill + details,
+#tune header + details {
+  border-top: 0;
+}
+#tune details[open] {
+  padding-bottom: 10px;
+}
+#tune summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 38px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+}
+#tune details[open] summary,
+#tune summary:hover {
+  color: var(--ink);
+}
+#tune summary::-webkit-details-marker {
+  display: none;
+}
+#tune summary span::before {
+  content: '';
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin: 0 9px 2px 2px;
+  border-right: 1.5px solid;
+  border-bottom: 1.5px solid;
+  transform: rotate(-45deg);
+  transition: transform 0.15s;
+}
+#tune details[open] summary span::before {
+  transform: rotate(45deg);
+}
+#tune .tune-reset {
+  visibility: hidden;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted);
+}
+#tune details[open] .tune-reset {
+  visibility: visible;
+}
+.tune-row {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr) 54px 14px;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+}
+.tune-row label {
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: default;
+}
+/* A value moved off its default says so, which is how you find what you changed. */
+.tune-row.changed label {
+  color: #fff;
+  font-weight: 600;
+}
+.tune-row input[type='range'] {
+  width: 100%;
+  height: 16px;
+  margin: 0;
+  accent-color: #b4bcc4;
+}
+.tune-row input[type='number'],
+.tune-row input[type='text'],
+.tune-row select,
+.tune-row code {
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: #0b0e12;
+  border: 1px solid #ffffff18;
+  border-radius: 2px;
+  padding: 3px 6px;
+}
+.tune-row input[type='number'] {
+  width: 100%;
+  text-align: right;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.tune-row input[type='number']::-webkit-inner-spin-button {
+  display: none;
+}
+.tune-row select,
+.tune-row input[type='text'] {
+  grid-column: 2 / -1;
+  width: 100%;
+  min-width: 0;
+}
+.tune-row select option {
+  background: #15191d;
+}
+.tune-unit {
+  font-size: 11px;
+  color: var(--muted);
+}
+.tune-row input[type='checkbox'] {
+  justify-self: start;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #e5e8eb;
+}
+.tune-row kbd {
+  justify-self: end;
+  font: inherit;
+  font-size: 11px;
+  color: var(--muted);
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+}
+.tune-row input[type='color'] {
+  width: 100%;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: none;
+  cursor: pointer;
+}
+.tune-row code {
+  grid-column: 3 / -1;
+  text-align: center;
+  font-size: 10px;
+  padding: 4px 2px;
+}
+.tune-row.tune-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 4px 0;
+}
+#tune :focus-visible {
+  outline: 2px solid #c4cbd2;
+  outline-offset: 1px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dock,
+  .panel-tab svg {
+    transition: none;
+  }
+}
+
+/* A setting that is not being read just now: still there to set, but quiet. */
+.tune-row.idle {
+  opacity: 0.38;
+}
+
+/* The settings as text, put up only where the clipboard could not be reached. */
+.tune-spill {
+  display: block;
+  width: calc(100% - 24px);
+  margin: 10px 12px;
+  padding: 6px 8px;
+  font:
+    11px/1.4 ui-monospace,
+    Menlo,
+    monospace;
+  color: var(--ink);
+  background: #0b0e12;
+  border: 1px solid #ffffff18;
+  border-radius: 2px;
+  resize: vertical;
+}
+.tune-spill[hidden] {
+  display: none;
+}
+
+/* ---------------------------------------------------------------------------
+   One face, smaller, with more air. Everything is set in the fixed-width face;
+   the type and the controls come down a size; and the sections (chart from
+   chart, charts from bar, group from group) stand further apart.
+   -------------------------------------------------------------------------- */
+/* Said once and with force, so no older rule's serif or sans shows through. */
+html body,
+html body * {
+  font-family: 'DM Mono', ui-monospace, 'SF Mono', Menlo, monospace !important;
+}
+
+/* The charts are dark cards with every mark in white. */
+.dock .lab-graph {
+  padding: 10px 12px 9px;
+  color: #fff;
+  background: #0b0e12;
+  border-color: #ffffff18;
+}
+.dock .graph-head {
+  font-size: 12px;
+}
+.dock .graph-head output {
+  color: inherit;
+}
+.dock .graph-reference {
+  margin-top: 4px;
+  font-size: 10.5px;
+  color: #ffffffb8;
+}
+.dock .lab-graph svg {
+  height: 72px;
+}
+.dock .graph-note {
+  font-size: 10px;
+  color: #ffffffa3;
+}
+
+/* The dock, with its parts further apart. */
+.dock {
+  max-width: 1000px;
+}
+.dock-face {
+  gap: 20px;
+}
+.dock .lab-graphs {
+  gap: 16px;
+}
+.dock footer {
+  gap: 24px;
+  padding: 10px 16px;
+}
+.dock .mode-switch button {
+  padding: 8px 11px;
+  font-size: 12px;
+}
+.dock .tension label,
+.dock .units button {
+  font-size: 10.5px;
+}
+.dock .sliderrow {
+  gap: 14px;
+}
+.dock .sliderrow output {
+  font-size: 19px;
+  letter-spacing: -0.5px;
+}
+.dock .actions {
+  gap: 8px;
+}
+.dock .actions button {
+  padding: 7px;
+}
+.dock .actions button svg {
+  width: 17px;
+  height: 17px;
+}
+.dock #hint {
+  font-size: 10.5px;
+}
+.dock #stencil-tools {
+  gap: 16px;
+  font-size: 11px;
+}
+.dock #stencil-tools button,
+.dock #stencil-tools label {
+  font-size: 11px;
+}
+.panel-tab {
+  bottom: calc(100% + 10px);
+  padding: 5px 10px;
+  font-size: 10.5px;
+}
+
+/* The sheet, likewise. */
+#tune {
+  font-size: 11px;
+}
+#tune header {
+  padding: 10px 14px;
+}
+#tune header strong {
+  font-size: 12px;
+}
+#tune button {
+  padding: 4px 8px;
+  font-size: 10.5px;
+}
+#tune details {
+  padding: 0 14px;
+}
+#tune details[open] {
+  padding-bottom: 18px;
+}
+#tune summary {
+  min-height: 44px;
+  font-size: 11.5px;
+}
+#tune .tune-reset {
+  font-size: 10px;
+}
+.tune-row {
+  min-height: 26px;
+}
+.tune-row label {
+  font-size: 11px;
+}
+.tune-row.changed label {
+  font-weight: 500;
+}
+.tune-unit,
+.tune-row kbd {
+  font-size: 10px;
+}
+
+@media (max-width: 700px) {
+  .dock-face {
+    gap: 12px;
+  }
+  .dock .lab-graphs {
+    gap: 8px;
+  }
+  .dock .lab-graph {
+    padding: 8px 8px 7px;
+  }
+  .dock .graph-head {
+    font-size: 11px;
+  }
+  .dock .graph-reference,
+  .dock .graph-note {
+    font-size: 9.5px;
+  }
+  .dock footer {
+    gap: 14px 16px;
+    padding: 10px 12px;
+  }
+  .dock .tension {
+    flex: 1 1 120px;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   The spin card: a Smith chart, as a network analyser draws one. It stands at
+   the right of the dock, as tall as the charts and the bar together, so the
+   disc has room. It has no lines of text under its heading; the read-outs
+   stand in the corners of the drawing.
+   -------------------------------------------------------------------------- */
+.dock-face {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 236px;
+  gap: 20px;
+}
+.dock .lab-graphs,
+.dock footer {
+  grid-column: 1;
+}
+.dock #graph-spin {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  display: flex;
+  flex-direction: column;
+}
+.dock #graph-spin svg {
+  flex: 1;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  margin-top: 6px;
+  cursor: crosshair;
+}
+/* Stencil mode stands the charts down, and this one with them. */
+body[data-mode='stencil'] .dock-face {
+  grid-template-columns: minmax(0, 1fr);
+}
+body[data-mode='stencil'] #graph-spin {
+  display: none;
+}
+body[data-mode='stencil'] .dock footer {
+  max-width: none;
+}
+@media (max-width: 700px) {
+  /* On a phone the four cards make two rows of two, over the bar. */
+  .dock-face {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .dock .lab-graphs {
+    display: contents;
+  }
+  .dock #graph-spin,
+  .dock footer {
+    grid-column: auto;
+    grid-row: auto;
+  }
+  .dock footer {
+    grid-column: 1 / -1;
+    margin-top: 4px;
+  }
+  /* Shorter plots, so two rows of cards do not take the racket's place. */
+  .dock .lab-graph svg {
+    height: 54px;
+  }
+  .dock #graph-spin svg {
+    height: auto;
+    min-height: 84px;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   The top right: the mode, the mute and the settings button in a row, there
+   whether or not the panel is showing. They are boxes like the rest.
+   -------------------------------------------------------------------------- */
+.top-controls {
+  position: fixed;
+  z-index: 6;
+  top: 16px;
+  /* Clear of the settings button, which is 38px wide and 16px in. */
+  right: 62px;
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  height: 38px;
+}
+.top-controls .mode-switch,
+.top-controls .actions button {
+  background: var(--panel);
+  border: 1px solid #ffffff16;
+  border-radius: 2px;
+  box-shadow: 0 12px 50px #0008;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+.top-controls .mode-switch {
+  width: auto;
+  margin: 0;
+  padding: 2px;
+  gap: 2px;
+}
+.top-controls .mode-switch button {
+  padding: 0 11px;
+  font-size: 12px;
+  border-radius: 2px;
+}
+.top-controls .actions {
+  display: flex;
+  margin: 0;
+}
+.top-controls .actions #sound {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  color: var(--muted);
+}
+.top-controls .actions #sound:hover {
+  color: var(--ink);
+}
+.top-controls .actions button svg {
+  width: 17px;
+  height: 17px;
+}
+
+/* Tension: what it is set to, said after its name, and a bar to set it with. */
+.dock .tension {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex: 1;
+}
+.tension-read {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  flex: none;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.dock .tension-read label {
+  font-size: inherit;
+  letter-spacing: inherit;
+  color: var(--muted);
+}
+.tension-read output {
+  /* As wide as its widest figure, so the bar does not shift as it changes. */
+  min-width: 4ch;
+  text-align: right;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.tension-read button {
+  padding: 0;
+  font-size: inherit;
+  letter-spacing: inherit;
+  color: var(--ink);
+  border-bottom: 1px solid var(--line);
+}
+.tension-read button:hover {
+  border-bottom-color: var(--ink);
+}
+/* The bar is a gauge line and not a slider with a knob: a thin rule from end
+   to end with a stop at each end, a solid white bar from the low end up to the
+   tension, and a tick at the middle of the range (24 kg, where it starts) that
+   shows as a cut where the bar has passed it. The handle is there to be dragged
+   but is not drawn; the bar's own end is the reading. */
+.dock .tension input[type='range'] {
+  flex: 1;
+  min-width: 0;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: ew-resize;
+  border-radius: 0;
+  background:
+    linear-gradient(#6c7278, #6c7278) 50% 50% / 1px 100% no-repeat,
+    linear-gradient(#fff, #fff) 0 50% / var(--fill, 50%) 8px no-repeat,
+    linear-gradient(#8a9097, #8a9097) 0 50% / 1px 100% no-repeat,
+    linear-gradient(#8a9097, #8a9097) 100% 50% / 1px 100% no-repeat,
+    linear-gradient(#8a9097, #8a9097) 0 50% / 100% 1px no-repeat;
+}
+.dock .tension input[type='range']::-webkit-slider-runnable-track {
+  height: 20px;
+  background: none;
+}
+.dock .tension input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 2px;
+  height: 20px;
+  background: none;
+  border: 0;
+}
+.dock .tension input[type='range']::-moz-range-track {
+  height: 20px;
+  background: none;
+}
+.dock .tension input[type='range']::-moz-range-thumb {
+  width: 2px;
+  height: 20px;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+.dock .tension input[type='range']:focus-visible {
+  outline: 1px solid #c4cbd2;
+  outline-offset: 4px;
+}
+
+/* ---------------------------------------------------------------------------
+   Capitals, in white. Everything the interface says is set in capitals, the
+   way a terminal read-out is, and its main ink is pure white. What somebody
+   types is left as typed: the wordmark's text goes on the racket in the case
+   it was given, and the copied settings are case-sensitive.
+   -------------------------------------------------------------------------- */
+:root {
+  --ink: #fff;
+}
+html body,
+html body *:not(input[type='text']):not(textarea) {
+  text-transform: uppercase !important;
+}
+.dock,
+.top-controls,
+#tune {
+  letter-spacing: 0.04em;
+}
+/* The captions under the charts are the longest lines on a card, so they are
+   set without the extra tracking and stay on one line. */
+.dock .graph-reference,
+.dock .graph-note {
+  letter-spacing: 0;
+}
+
+/* ---------------------------------------------------------------------------
+   The wear map stands beside the spin card, the same height. And the parts of
+   the interface are drawn closer together: one small gap everywhere.
+   -------------------------------------------------------------------------- */
+.dock {
+  max-width: 1120px;
+}
+.dock-face {
+  grid-template-columns: minmax(0, 1fr) 216px 176px;
+  gap: 8px;
+}
+.dock .lab-graphs {
+  gap: 8px;
+}
+.dock #graph-wear {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  display: flex;
+  flex-direction: column;
+}
+.dock #graph-wear svg {
+  flex: 1;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  margin: 6px 0 5px;
+  cursor: crosshair;
+}
+.wear-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10px;
+  color: #ffffffb8;
+}
+.wear-foot button {
+  padding: 3px 7px;
+  font-size: 10px;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+}
+.wear-foot button:hover {
+  border-color: #ffffff59;
+  background: #ffffff0f;
+}
+body[data-mode='stencil'] #graph-wear {
+  display: none;
+}
+.top-controls {
+  gap: 6px;
+  right: 60px;
+}
+.panel-tab {
+  bottom: calc(100% + 8px);
+}
+#tune details[open] {
+  padding-bottom: 10px;
+}
+#tune summary {
+  min-height: 36px;
+}
+@media (max-width: 700px) {
+  /* On a phone: the three charts in a row, then spin and wear side by side. */
+  .dock-face {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .dock .lab-graph {
+    grid-column: span 2;
+  }
+  .dock #graph-spin,
+  .dock #graph-wear {
+    grid-column: span 3;
+    grid-row: auto;
+  }
+  .dock #graph-wear svg {
+    min-height: 84px;
+  }
+  .dock footer {
+    grid-column: 1 / -1;
+    margin-top: 0;
+  }
+}
+/* The two tall cards take the height the charts and the bar give them: their
+   drawings fill what is left and never ask for more. */
+.dock #graph-spin svg,
+.dock #graph-wear svg {
+  flex: 1 1 0;
+  height: 0;
+}
+@media (max-width: 700px) {
+  .dock #graph-spin svg,
+  .dock #graph-wear svg {
+    flex: none;
+    height: 96px;
+  }
+}
+/* Too narrow for the two tall cards to stand beside the charts: the charts
+   take a row, spin and wear share the next, and the bar goes under them. */
+@media (max-width: 980px) {
+  .dock-face {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .dock .lab-graphs {
+    display: contents;
+  }
+  .dock .lab-graph {
+    grid-column: span 2;
+  }
+  .dock #graph-spin,
+  .dock #graph-wear {
+    grid-column: span 3;
+    grid-row: auto;
+  }
+  .dock footer {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+  .dock #graph-spin svg,
+  .dock #graph-wear svg {
+    flex: none;
+    height: 132px;
+  }
+}
+@media (max-width: 700px) {
+  .dock #graph-spin svg,
+  .dock #graph-wear svg {
+    height: 96px;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Glass. Every panel is see-through and blurs what is behind it, so the racket
+   shows through as a soft shape and the panels read as laid over the picture.
+   The cards were made solid once to stop the ball showing through them; with
+   the blur it shows only as a smudge of light.
+   -------------------------------------------------------------------------- */
+:root {
+  --panel: #0c0f1380;
+  --glass: blur(16px) saturate(1.2);
+}
+.dock .lab-graph,
+.dock footer,
+.panel-tab,
+.top-controls .mode-switch,
+.top-controls .actions #sound,
+#tune-toggle,
+#tune {
+  background: var(--panel);
+  -webkit-backdrop-filter: var(--glass);
+  backdrop-filter: var(--glass);
+}
+/* The lit state of the settings button stays solid, as the mode switch does. */
+#tune-toggle[aria-expanded='true'] {
+  background: #e5e8eb;
+}
+/* The sheet's heading stays put while the rows scroll under it, so it is a
+   denser pane of the same glass and blurs them in turn. */
+#tune header {
+  background: #0c0f13b8;
+  -webkit-backdrop-filter: var(--glass);
+  backdrop-filter: var(--glass);
+}
+/* Fields and wells inside a panel: a darker tint and not a solid block. */
+.tune-row input[type='number'],
+.tune-row input[type='text'],
+.tune-row select,
+.tune-row code,
+.tune-spill {
+  background: #00000066;
+}
+
+/* ---------------------------------------------------------------------------
+   The panel as it stands. Four charts in a row with deep plots (stretch,
+   hysteresis, relaxation and vibration), over the tension bar; and beside
+   them the spin and wear cards, as tall as the charts and the bar together.
+   -------------------------------------------------------------------------- */
+.dock {
+  max-width: 1320px;
+}
+.dock-face {
+  grid-template-columns: minmax(0, 1fr) 250px 190px;
+}
+.dock .lab-graphs {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.dock .lab-graphs .lab-graph svg {
+  height: auto;
+  aspect-ratio: 280 / 150;
+}
+.dock #graph-spin,
+.dock #graph-wear {
+  grid-row: 1 / span 2;
+}
+.dock #graph-spin svg {
+  touch-action: none;
+}
+/* The wear map is a rectangle that fills its card, whatever shape that is. */
+.dock #graph-wear svg {
+  margin: 7px 0 6px;
+}
+.dock #graph-wear .graph-reference {
+  white-space: nowrap;
+}
+/* Too narrow for the tall cards to stand beside the charts: the four charts
+   take a row, spin and wear share the next, and the bar goes under them. */
+@media (max-width: 980px) {
+  .dock-face {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+  .dock .lab-graph {
+    grid-column: span 3;
+  }
+  .dock #graph-spin,
+  .dock #graph-wear {
+    grid-column: span 6;
+    grid-row: auto;
+  }
+  .dock #graph-spin svg,
+  .dock #graph-wear svg {
+    height: 170px;
+  }
+}
+/* On a phone the charts go two by two and drop their captions. */
+@media (max-width: 700px) {
+  .dock .lab-graph {
+    grid-column: span 6;
+  }
+  .dock .lab-graphs .graph-note {
+    display: none;
+  }
+  .dock #graph-spin svg,
+  .dock #graph-wear svg {
+    height: 120px;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   The racket first. While it is on its way in the panels are not shown; when
+   it is home they fade in. The page is served in this state, so nothing shows
+   for a moment before the script has run, and the script lifts it at once if
+   there is to be no intro. The settings sheet is left alone when it is open,
+   so the intro can be replayed from it and watched.
+   -------------------------------------------------------------------------- */
+.dock {
+  transition:
+    transform 0.5s cubic-bezier(0.3, 0.85, 0.3, 1),
+    opacity 0.9s ease;
+}
+.top-controls,
+#tune-toggle {
+  transition: opacity 0.9s ease;
+}
+body.arriving .dock,
+body.arriving .top-controls,
+body.arriving #tune-toggle[aria-expanded='false'] {
+  opacity: 0;
+  pointer-events: none;
+}
+body.arriving .dock * {
+  pointer-events: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dock,
+  .top-controls,
+  #tune-toggle {
+    transition: none;
+  }
+}
+
+/* The first version's page had a header across the top that let clicks fall
+   through it, and its rule names every header. The settings sheet's heading
+   is one, and it holds two buttons: it takes clicks. */
+#tune header {
+  pointer-events: auto;
+  inset: auto;
+  top: 0;
+}
+
+/* ---------------------------------------------------------------------------
+   The panels arrive one after another. Once the racket is home each card of
+   the panel comes up from below the screen, a beat behind the one before it:
+   the four charts, spin, wear, the tension bar and last the tab. The panel
+   itself no longer fades as a block; its cards do the arriving. Going away
+   again, for a replayed intro, they all leave at once and quickly.
+   -------------------------------------------------------------------------- */
+body.arriving .dock {
+  opacity: 1;
+}
+.dock .lab-graph,
+.dock footer,
+.panel-tab {
+  transition:
+    transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.5s ease;
+  transition-delay: calc(var(--order, 0) * 90ms);
+}
+#graph-hysteresis {
+  --order: 1;
+}
+#graph-relax {
+  --order: 2;
+}
+#graph-vibe {
+  --order: 3;
+}
+#graph-spin {
+  --order: 4;
+}
+#graph-wear {
+  --order: 5;
+}
+.dock footer {
+  --order: 6;
+}
+.panel-tab {
+  --order: 7;
+}
+body.arriving .dock .lab-graph,
+body.arriving .dock footer,
+body.arriving .panel-tab {
+  transform: translateY(320px);
+  opacity: 0;
+  transition-duration: 0.25s;
+  transition-delay: 0s;
+}
+/* The buttons at the top follow once the panel is in. */
+.top-controls,
+#tune-toggle {
+  transition-delay: 0.6s;
+}
+body.arriving .top-controls,
+body.arriving #tune-toggle {
+  transition-delay: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dock .lab-graph,
+  .dock footer,
+  .panel-tab {
+    transition: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Tension lives in the wear card, where the racket is strung and restrung:
+   its name and figure on one line, its bar under them. With nothing left in it
+   the bar at the foot is only there in stencil mode, for the stencil's tools,
+   and the plots are deeper so the charts stand as tall as the two cards beside
+   them. Messages that used to show in the bar stand above the panel.
+   -------------------------------------------------------------------------- */
+body:not([data-mode='stencil']) .dock footer {
+  display: none;
+}
+.dock #graph-spin,
+.dock #graph-wear {
+  grid-row: 1;
+}
+.dock .lab-graphs .lab-graph svg {
+  aspect-ratio: 280 / 200;
+}
+.dock #graph-wear .tension {
+  flex: none;
+  min-width: 0;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  margin-top: 5px;
+}
+.dock #graph-wear .tension-read {
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
+}
+.dock #graph-wear .tension input[type='range'] {
+  flex: none;
+  width: 100%;
+  height: 14px;
+  background:
+    linear-gradient(#6c7278, #6c7278) 50% 50% / 1px 100% no-repeat,
+    linear-gradient(#fff, #fff) 0 50% / var(--fill, 50%) 6px no-repeat,
+    linear-gradient(#8a9097, #8a9097) 0 50% / 1px 100% no-repeat,
+    linear-gradient(#8a9097, #8a9097) 100% 50% / 1px 100% no-repeat,
+    linear-gradient(#8a9097, #8a9097) 0 50% / 100% 1px no-repeat;
+}
+.dock #graph-wear .tension input[type='range']::-webkit-slider-runnable-track,
+.dock #graph-wear .tension input[type='range']::-webkit-slider-thumb {
+  height: 14px;
+}
+.dock #graph-wear .tension input[type='range']::-moz-range-track,
+.dock #graph-wear .tension input[type='range']::-moz-range-thumb {
+  height: 14px;
+}
+.dock #hint {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 10px);
+  max-width: 60%;
+  pointer-events: none;
+  color: var(--muted);
+}
+.dock #hint:empty {
+  display: none;
+}
+@media (max-width: 980px) {
+  .dock #graph-spin,
+  .dock #graph-wear {
+    grid-row: auto;
+  }
+  .dock #graph-spin svg,
+  .dock #graph-wear svg {
+    height: 150px;
+  }
+}
+@media (max-width: 700px) {
+  .dock #graph-spin svg,
+  .dock #graph-wear svg {
+    height: 110px;
+  }
+}
