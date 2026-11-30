@@ -3406,8 +3406,10 @@ document.addEventListener('visibilitychange', () => {
 
 // Paint in the string bed's local coordinates so it follows the woven 3D surface.
 let strokes = [],
-  currentStroke = null,
-  eraser = false;
+  currentStroke = null;
+// Black is the one ink that takes ink off. The strings are black, so that is
+// what painting them black comes to, and it leaves them as they were strung.
+const ERASES = '#000000';
 function inkPoint(p) {
   const [x, y] = unproject(...p);
   return [(0.5 + x / (inkExtent * 2)) * 2048, (0.5 - y / (inkExtent * 2)) * 2048];
@@ -3429,19 +3431,14 @@ function paintSegment(stroke, a, b) {
   }
   inkDirty = true;
 }
-function updateUndo() {
-  $('#undo').disabled = !strokes.length && !currentStroke;
-  $('#clear-ink').disabled = !strokes.length && !currentStroke;
-}
 function beginStroke(p) {
   currentStroke = {
     color: $('#ink-color').value,
-    erase: eraser,
+    erase: $('#ink-color').value === ERASES,
     size: (Number($('#brush-size').value) / (scale * cam.zoom) / (inkExtent * 2)) * 2048,
     points: [inkPoint(p)],
   };
   paintSegment(currentStroke, currentStroke.points[0], currentStroke.points[0]);
-  updateUndo();
 }
 function extendStroke(p) {
   if (!currentStroke) return;
@@ -3453,21 +3450,15 @@ function finishStroke() {
   if (currentStroke) {
     strokes.push(currentStroke);
     currentStroke = null;
-    updateUndo();
   }
 }
 function redrawInk() {
   inkContext.clearRect(0, 0, 2048, 2048);
   for (const s of strokes) {
-    if (s.type === 'preset') {
-      paintPreset(s);
-      continue;
-    }
     paintSegment(s, s.points[0], s.points[0]);
     for (let i = 1; i < s.points.length; i++) paintSegment(s, s.points[i - 1], s.points[i]);
   }
   inkDirty = true;
-  updateUndo();
 }
 // Stencil mode changes two things and nothing else: a drag on the strings
 // paints instead of playing, and the stencil's tools take the place of the
@@ -3528,10 +3519,6 @@ for (const [id, which] of [
     if (mode !== which) setMode(which);
     tune.set('panel', true);
   };
-$('#eraser').onclick = () => {
-  eraser = !eraser;
-  $('#eraser').setAttribute('aria-pressed', String(eraser));
-};
 // The brush and the ink are each chosen from a few, drawn as circles: the one
 // in use solid, the rest dotted. What is chosen is kept in a hidden field, which
 // is where the painting reads it from.
@@ -3552,10 +3539,9 @@ function setInk(swatch) {
   pick($('#ink-colours'), swatch);
   $('#ink-color').value = swatch.dataset.ink;
   $('#ink-value').value = swatch.dataset.name;
-  // The ring in use on the brush card is drawn in the ink it will paint.
-  $('#tool-brush').style.setProperty('--ink-now', swatch.dataset.ink);
-  eraser = false;
-  $('#eraser').setAttribute('aria-pressed', 'false');
+  // The ring in use on the brush card is washed with the ink it will paint,
+  // or for black, which would not show, with the grey its swatch is drawn in.
+  $('#tool-brush').style.setProperty('--ink-now', swatch.dataset.edge ?? swatch.dataset.ink);
 }
 // The rings of the brush lie one inside the other, so a click is read by how
 // far it is from the middle: it takes the smallest ring it falls inside.
@@ -3600,16 +3586,8 @@ for (const [group, set] of [
       set(all[at]);
     }
   });
-$('#undo').onclick = () => {
-  finishStroke();
-  strokes.pop();
-  redrawInk();
-};
-$('#clear-ink').onclick = () => {
-  finishStroke();
-  strokes = [];
-  redrawInk();
-};
+// There is no button for it any more, but the usual keys still take back the
+// last stroke.
 addEventListener('keydown', e => {
   if (
     mode === 'stencil' &&
@@ -3618,10 +3596,11 @@ addEventListener('keydown', e => {
     !['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)
   ) {
     e.preventDefault();
-    $('#undo').click();
+    finishStroke();
+    strokes.pop();
+    redrawInk();
   }
 });
-updateUndo();
 
 const playCursor = $('#play-cursor');
 function updateCursorSize() {
@@ -3713,76 +3692,6 @@ canvas.addEventListener('pointercancel', resetCursorPress);
 canvas.addEventListener('lostpointercapture', () => {
   if (cursorPointer !== null) resetCursorPress();
 });
-
-function paintPreset(stamp, ctx = inkContext) {
-  ctx.save();
-  ctx.globalCompositeOperation = 'source-over';
-  ctx.translate(...stamp.center);
-  ctx.scale(stamp.size / 1000, stamp.size / 1000);
-  ctx.fillStyle = ctx.strokeStyle = stamp.color;
-  ctx.lineCap = 'butt';
-  ctx.lineJoin = 'miter';
-  if (stamp.name === 'temper' || stamp.name === 'monogram') {
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.font =
-      stamp.name === 'temper' ? '900 200px Arial, sans-serif' : '900 950px Arial, sans-serif';
-    ctx.fillText(stamp.name === 'temper' ? 'TEMPER' : 'T', 0, 35, 940);
-  } else if (stamp.name === 'cross') {
-    ctx.lineWidth = 130;
-    ctx.beginPath();
-    ctx.moveTo(-340, -340);
-    ctx.lineTo(340, 340);
-    ctx.moveTo(340, -340);
-    ctx.lineTo(-340, 340);
-    ctx.stroke();
-  } else if (stamp.name === 'stripes') {
-    ctx.lineWidth = 120;
-    ctx.beginPath();
-    for (const x of [-270, 0, 270]) {
-      ctx.moveTo(x - 100, 350);
-      ctx.lineTo(x + 100, -350);
-    }
-    ctx.stroke();
-  } else if (stamp.name === 'target') {
-    ctx.lineWidth = 75;
-    for (const radius of [360, 130]) {
-      ctx.beginPath();
-      ctx.arc(0, 0, radius, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-  }
-  ctx.restore();
-  if (ctx === inkContext) inkDirty = true;
-}
-function addStencil(name) {
-  if (mode !== 'stencil' || !['temper', 'monogram', 'cross', 'stripes', 'target'].includes(name))
-    return;
-  finishStroke();
-  // Centred in the playable band rather than in the strip above a bar.
-  const available = Math.max(100, playHeight - playTop);
-  const diameter = Math.min(width * 0.72, available * 0.78, 560);
-  const stamp = {
-    type: 'preset',
-    name,
-    color: $('#ink-color').value,
-    center: inkPoint([width / 2, playTop + available / 2]),
-    size: (diameter / (scale * cam.zoom) / (inkExtent * 2)) * 2048,
-  };
-  strokes.push(stamp);
-  paintPreset(stamp);
-  updateUndo();
-  eraser = false;
-  $('#eraser').setAttribute('aria-pressed', 'false');
-}
-for (const button of document.querySelectorAll('[data-stencil]')) {
-  button.addEventListener('click', () => addStencil(button.dataset.stencil));
-  const preview = button.querySelector('canvas');
-  paintPreset(
-    { name: button.dataset.stencil, color: '#ffffff', center: [80, 60], size: 110 },
-    preview.getContext('2d'),
-  );
-}
 
 // The guitars. Neither is a recording: each note is a plucked string worked out
 // when it is played, by the method Karplus and Strong found. A burst the length

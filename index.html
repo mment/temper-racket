@@ -84,60 +84,6 @@
           <!-- Three cards, in the places of the play cards: the stencils to stamp
                and what to do about a mark, the brush, and the ink. -->
           <div id="stencil-tools" hidden>
-            <div class="tool-card" id="tool-stencils">
-              <div class="graph-head">
-                <span>Stencils</span>
-                <span class="tool-actions">
-                  <button id="eraser" aria-pressed="false">Eraser</button
-                  ><button id="undo">Undo</button><button id="clear-ink">Clear</button>
-                </span>
-              </div>
-              <div id="stencil-presets" aria-label="Stencil presets">
-                <div class="preset-panel" role="group" aria-label="Stencil examples">
-                  <button type="button" data-stencil="temper" title="Add TEMPER stencil">
-                    <canvas
-                      class="preset-preview"
-                      width="160"
-                      height="120"
-                      aria-hidden="true"
-                    ></canvas
-                    ><span>TEMPER</span></button
-                  ><button type="button" data-stencil="monogram" title="Add Monogram stencil">
-                    <canvas
-                      class="preset-preview"
-                      width="160"
-                      height="120"
-                      aria-hidden="true"
-                    ></canvas
-                    ><span>Monogram</span></button
-                  ><button type="button" data-stencil="cross" title="Add Cross stencil">
-                    <canvas
-                      class="preset-preview"
-                      width="160"
-                      height="120"
-                      aria-hidden="true"
-                    ></canvas
-                    ><span>Cross</span></button
-                  ><button type="button" data-stencil="stripes" title="Add Stripes stencil">
-                    <canvas
-                      class="preset-preview"
-                      width="160"
-                      height="120"
-                      aria-hidden="true"
-                    ></canvas
-                    ><span>Stripes</span></button
-                  ><button type="button" data-stencil="target" title="Add Target stencil">
-                    <canvas
-                      class="preset-preview"
-                      width="160"
-                      height="120"
-                      aria-hidden="true"
-                    ></canvas
-                    ><span>Target</span>
-                  </button>
-                </div>
-              </div>
-            </div>
             <!-- The brush: four sizes, drawn one inside the other at about the
                  size they paint. The one in use is the solid ring; the rest
                  are dotted. -->
@@ -185,13 +131,14 @@
               </svg>
               <input id="brush-size" type="hidden" value="56" />
             </div>
-            <!-- The ink: a few to choose from, each a ring in its own colour.
-                 The one in use is solid, with its middle filled. -->
+            <!-- The ink: nine to choose from, each a ring in its own colour.
+                 The one in use is solid, with its middle filled. Black takes
+                 ink off: on black strings that is what painting them black is. -->
             <div class="tool-card" id="tool-ink">
               <div class="graph-head">
                 <span>Ink</span><output id="ink-value" for="ink-color">White</output>
               </div>
-              <svg id="ink-colours" viewBox="0 0 132 198" role="radiogroup" aria-label="Ink colour">
+              <svg id="ink-colours" viewBox="0 0 210 210" role="radiogroup" aria-label="Ink colour">
                 <g
                   class="choice"
                   data-ink="#ffffff"
@@ -199,10 +146,10 @@
                   data-name="White"
                   role="radio"
                   aria-label="White"
-                  transform="translate(35 35)"
+                  transform="translate(39 39)"
                 >
-                  <circle class="ring" r="25" />
-                  <circle class="fill" r="14" />
+                  <circle class="ring" r="27" />
+                  <circle class="fill" r="15" />
                 </g>
                 <g
                   class="choice"
@@ -211,10 +158,22 @@
                   data-name="Yellow"
                   role="radio"
                   aria-label="Yellow"
-                  transform="translate(97 35)"
+                  transform="translate(105 39)"
                 >
-                  <circle class="ring" r="25" />
-                  <circle class="fill" r="14" />
+                  <circle class="ring" r="27" />
+                  <circle class="fill" r="15" />
+                </g>
+                <g
+                  class="choice"
+                  data-ink="#ff8a1f"
+                  style="--c: #ff8a1f"
+                  data-name="Orange"
+                  role="radio"
+                  aria-label="Orange"
+                  transform="translate(171 39)"
+                >
+                  <circle class="ring" r="27" />
+                  <circle class="fill" r="15" />
                 </g>
                 <g
                   class="choice"
@@ -223,34 +182,10 @@
                   data-name="Red"
                   role="radio"
                   aria-label="Red"
-                  transform="translate(35 99)"
+                  transform="translate(39 105)"
                 >
-                  <circle class="ring" r="25" />
-                  <circle class="fill" r="14" />
-                </g>
-                <g
-                  class="choice"
-                  data-ink="#3a7bff"
-                  style="--c: #3a7bff"
-                  data-name="Blue"
-                  role="radio"
-                  aria-label="Blue"
-                  transform="translate(97 99)"
-                >
-                  <circle class="ring" r="25" />
-                  <circle class="fill" r="14" />
-                </g>
-                <g
-                  class="choice"
-                  data-ink="#2ecc71"
-                  style="--c: #2ecc71"
-                  data-name="Green"
-                  role="radio"
-                  aria-label="Green"
-                  transform="translate(35 163)"
-                >
-                  <circle class="ring" r="25" />
-                  <circle class="fill" r="14" />
+                  <circle class="ring" r="27" />
+                  <circle class="fill" r="15" />
                 </g>
                 <g
                   class="choice"
@@ -259,10 +194,59 @@
                   data-name="Pink"
                   role="radio"
                   aria-label="Pink"
-                  transform="translate(97 163)"
+                  transform="translate(105 105)"
                 >
-                  <circle class="ring" r="25" />
-                  <circle class="fill" r="14" />
+                  <circle class="ring" r="27" />
+                  <circle class="fill" r="15" />
+                </g>
+                <g
+                  class="choice"
+                  data-ink="#8f5bff"
+                  style="--c: #8f5bff"
+                  data-name="Purple"
+                  role="radio"
+                  aria-label="Purple"
+                  transform="translate(171 105)"
+                >
+                  <circle class="ring" r="27" />
+                  <circle class="fill" r="15" />
+                </g>
+                <g
+                  class="choice"
+                  data-ink="#3a7bff"
+                  style="--c: #3a7bff"
+                  data-name="Blue"
+                  role="radio"
+                  aria-label="Blue"
+                  transform="translate(39 171)"
+                >
+                  <circle class="ring" r="27" />
+                  <circle class="fill" r="15" />
+                </g>
+                <g
+                  class="choice"
+                  data-ink="#2ecc71"
+                  style="--c: #2ecc71"
+                  data-name="Green"
+                  role="radio"
+                  aria-label="Green"
+                  transform="translate(105 171)"
+                >
+                  <circle class="ring" r="27" />
+                  <circle class="fill" r="15" />
+                </g>
+                <g
+                  class="choice"
+                  data-ink="#000000"
+                  style="--c: #000000; --edge: #868c94"
+                  data-name="Black"
+                  data-edge="#868c94"
+                  role="radio"
+                  aria-label="Black, takes ink off"
+                  transform="translate(171 171)"
+                >
+                  <circle class="ring" r="27" />
+                  <circle class="fill" r="15" />
                 </g>
               </svg>
               <input id="ink-color" type="hidden" value="#ffffff" />

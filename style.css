@@ -2891,8 +2891,8 @@ html body #about .about-actions > * {
 }
 
 /* ---------------------------------------------------------------------------
-   The stencil's tools as three cards in the places of the play cards: the
-   stencils to stamp, with what to do about a mark; the brush; the ink. The bar
+   The stencil's tools as two cards of one width in the places of the play
+   cards: the brush and the ink. The bar
    they used to share is only their frame now and draws nothing of its own.
    The brush and the ink are chosen from circles: dotted for what is not in
    use, solid for what is.
@@ -2908,7 +2908,10 @@ body[data-mode='stencil'] .dock footer {
 }
 .dock #stencil-tools {
   display: grid;
-  grid-template-columns: minmax(0, 4fr) minmax(0, 1.25fr) minmax(0, 0.95fr);
+  /* Two cards of one width: what the brush had when the stencils lay beside it. */
+  grid-template-columns: repeat(2, calc((100% - 16px) * 0.2016));
+  /* At the right, under the switch that brings them up. */
+  justify-content: end;
   gap: 8px;
   align-items: stretch;
   width: 100%;
@@ -2933,51 +2936,6 @@ body[data-mode='stencil'] .dock footer {
 .tool-card .graph-head {
   flex: none;
   align-items: center;
-}
-/* Eraser, Undo and Clear sit in the stencils card's heading, small, like the
-   Restring button on the wear card. */
-.tool-actions {
-  display: flex;
-  gap: 6px;
-  margin: -3px 0;
-}
-.dock #stencil-tools .tool-actions button {
-  padding: 3px 7px;
-  font-size: 10px;
-  color: var(--ink);
-  background: transparent;
-  border: 1px solid var(--line);
-  border-radius: 2px;
-}
-.dock #stencil-tools .tool-actions button:hover:not(:disabled) {
-  border-color: #ffffff59;
-  background: #ffffff0f;
-}
-.dock #stencil-tools .tool-actions button[aria-pressed='true'] {
-  color: #0c0f13;
-  background: #e5e8eb;
-  border-color: #e5e8eb;
-}
-.dock #stencil-tools .tool-actions button:disabled {
-  opacity: 0.4;
-}
-/* The stencils fill the rest of their card. */
-.tool-card #stencil-presets {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-  margin-top: 9px;
-}
-.tool-card .preset-panel {
-  flex: 1;
-  gap: 8px;
-  padding: 0;
-  border-top: 0;
-}
-.dock #stencil-tools .preset-panel button {
-  justify-content: center;
-  gap: 8px;
-  padding: 8px 4px;
 }
 /* The circles. */
 #brush-sizes,
@@ -3016,7 +2974,8 @@ body[data-mode='stencil'] .dock footer {
 }
 /* Each ink is a ring in its own colour; the one in use is solid and filled. */
 #ink-colours .ring {
-  stroke: var(--c);
+  /* Black would not show on the card, so it is drawn in a grey edge. */
+  stroke: var(--edge, var(--c));
   pointer-events: all;
 }
 #ink-colours .fill {
@@ -3051,14 +3010,13 @@ body[data-mode='stencil'] .dock footer {
   .dock #stencil-tools:not([hidden]) {
     display: contents;
   }
-  .dock #tool-stencils {
-    flex: 0 0 min(560px, 150vw);
-  }
-  .dock #tool-brush {
+  .dock #tool-brush,
+  .dock #tool-ink {
     flex: 0 0 clamp(170px, 47vw, 250px);
   }
-  .dock #tool-ink {
-    flex: 0 0 clamp(150px, 40vw, 190px);
+  /* To the right there as well, wherever the row is wider than the two. */
+  .dock #tool-brush {
+    margin-left: auto;
   }
   /* As tall as the play cards are there, so the circles have room. */
   .tool-card {
