@@ -523,13 +523,21 @@ function stepCamera(now, dt) {
     cam.roll = h.roll + rad(S.introRoll) * left;
     cam.panX = (S.introX / 100) * left;
     cam.panY = (S.introY / 100) * left;
-    if (t >= 1) arrive(null);
+    if (t >= 1) {
+      // Land on the home pose itself rather than on the last blend towards it.
+      Object.assign(cam, h);
+      arrive(null);
+    }
     return;
   }
   const k = reduced ? 1 : 1 - Math.exp(-dt * pace);
   cam.zoom *= (goal.zoom / cam.zoom) ** k;
   for (const a of ['lookX', 'lookY', 'turn', 'pitch', 'roll', 'panX', 'panY'])
     cam[a] += (goal[a] - cam[a]) * k;
+  // A window with no size yet (a tab still opening) frames nothing, and the
+  // sums come out as not-a-number, which would otherwise never wear off.
+  for (const a in cam)
+    if (!Number.isFinite(cam[a])) cam[a] = Number.isFinite(goal[a]) ? goal[a] : home()[a];
 }
 // How briskly the camera closes on where it is going: quick while it follows
 // the wheel, unhurried when it is let go and drifts home.
