@@ -143,7 +143,8 @@ const tune = (() => {
       name: 'Racket',
       rows: [
         // Which coat the frame wears: the black lacquer with its pinstripes, or
-        // white paint covered in hazard tape, lettering and signs.
+        // white paint covered in hazard tape, lettering and signs. What the
+        // white one carries is chosen on a page of its own, design.html.
         {
           key: 'livery',
           label: 'Finish',
@@ -154,6 +155,7 @@ const tune = (() => {
             ['white', 'White, graphic'],
           ],
         },
+        { kind: 'buttons', buttons: [['Design the white finish', 'design']] },
         { key: 'accent', label: 'Accent colour', kind: 'colour', value: '#822b30' },
         { key: 'wear', label: 'Wear', min: 0, max: 4, step: 0.05, value: 0.75 },
         // How readily the lacquer cracks for that much wear, and which racket

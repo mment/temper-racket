@@ -1,0 +1,377 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&display=swap');
+/* The design page: the racket on the left with its places numbered, and the
+   list of those places on the right. It is dark like the racket's own page. */
+:root {
+  color-scheme: dark;
+  --bg: #0b0d10;
+  --panel: #12151a;
+  --line: #ffffff1f;
+  --ink: #e9ecef;
+  --muted: #8b939b;
+  --hot: #f7d117;
+  --bar: 57px;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    12px/1.4 'DM Mono',
+    ui-monospace,
+    Menlo,
+    monospace;
+}
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+button,
+select,
+.go {
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 2px solid var(--hot);
+  outline-offset: 2px;
+}
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 8px 16px;
+  min-height: var(--bar);
+  padding: 10px 16px;
+  background: #0b0d10f2;
+  border-bottom: 1px solid var(--line);
+}
+.bar h1 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.bar-note {
+  flex: 1;
+  margin: 0;
+  color: var(--muted);
+}
+.bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#said {
+  color: var(--muted);
+}
+.bar button,
+.go {
+  padding: 6px 10px;
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.bar button:hover,
+.go:hover {
+  border-color: #ffffff59;
+  background: #ffffff0f;
+}
+.go {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg);
+}
+.go:hover {
+  background: #fff;
+}
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 44%) minmax(0, 1fr);
+}
+/* The racket stays put while the list is scrolled. */
+.map {
+  position: sticky;
+  top: var(--bar);
+  height: calc(100dvh - var(--bar));
+  display: flex;
+  flex-direction: column;
+  padding: 12px 8px 10px 16px;
+}
+.map-frame {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.map-frame[hidden] {
+  display: none;
+}
+/* What is shown there, and from where: rows of buttons, one of each pressed. */
+.views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.seg {
+  display: flex;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+}
+.seg[hidden] {
+  display: none;
+}
+.seg button {
+  padding: 5px 9px;
+  background: none;
+  border: 0;
+  color: var(--muted);
+}
+.seg button + button {
+  border-left: 1px solid var(--line);
+}
+.seg button:hover {
+  color: var(--ink);
+}
+.seg button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--bg);
+}
+/* The racket's own page, and over it the sheet that is dragged to turn it. */
+#live-racket,
+#turn {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+#live-racket {
+  background: #05070a;
+}
+#turn {
+  cursor: grab;
+  touch-action: none;
+}
+#turn:active {
+  cursor: grabbing;
+}
+#racket {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.map-note {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+/* A number on the racket. Round on the face, square on a wall; hollow where
+   the place is empty. */
+.tag {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: var(--ink);
+  border: 1px solid var(--ink);
+  border-radius: 50%;
+  color: var(--bg);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1;
+}
+.tag.wall {
+  border-radius: 3px;
+}
+.tag.empty {
+  background: var(--bg);
+  border-style: dashed;
+  border-color: var(--muted);
+  color: var(--muted);
+}
+.tag:hover,
+.tag.on {
+  background: var(--hot);
+  border-color: var(--hot);
+  border-style: solid;
+  color: #111;
+  z-index: 1;
+}
+.places {
+  min-width: 0;
+  padding: 0 16px 60px 8px;
+}
+.fit {
+  margin: 12px 0 0;
+  padding: 8px 10px;
+  border: 1px solid #f7d11766;
+  border-radius: 2px;
+  color: var(--hot);
+}
+.group h2 {
+  position: sticky;
+  top: var(--bar);
+  z-index: 2;
+  margin: 0;
+  padding: 16px 0 8px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.group h2 small {
+  margin-left: 8px;
+  color: var(--muted);
+  font-size: inherit;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+/* One place: its number, a look at what is there, what it is, and whatever
+   that takes to set. */
+.place {
+  display: grid;
+  grid-template-columns: 26px 150px minmax(0, 1fr);
+  gap: 8px 12px;
+  align-items: start;
+  padding: 10px 6px;
+  border-bottom: 1px solid var(--line);
+}
+.place.on {
+  background: #ffffff0a;
+}
+.num {
+  width: 22px;
+  height: 22px;
+  margin-top: 13px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: var(--ink);
+  border: 0;
+  border-radius: 50%;
+  color: var(--bg);
+  font-size: 10px;
+  font-weight: 500;
+}
+.place.wall .num {
+  border-radius: 3px;
+}
+.place.on .num {
+  background: var(--hot);
+  color: #111;
+}
+.thumb {
+  display: block;
+  width: 150px;
+  height: 34px;
+  margin-top: 7px;
+  background: #f4f3ee;
+  border-radius: 2px;
+}
+.place[data-shown='no'] .thumb {
+  opacity: 0.18;
+}
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: end;
+  min-width: 0;
+}
+.field {
+  display: grid;
+  gap: 3px;
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.field[hidden] {
+  display: none;
+}
+.field select,
+.field input[type='text'] {
+  height: 28px;
+  padding: 0 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  color: var(--ink);
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.field.words {
+  flex: 1 1 220px;
+  min-width: 160px;
+}
+.field.words input {
+  width: 100%;
+}
+.field input[type='color'] {
+  width: 44px;
+  height: 28px;
+  padding: 2px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  cursor: pointer;
+}
+.field input[type='range'] {
+  width: 130px;
+  height: 28px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+/* On a narrow screen the racket goes above the list and scrolls away with it. */
+@media (max-width: 860px) {
+  .bar {
+    flex-wrap: wrap;
+  }
+  .bar-note {
+    order: 3;
+    flex-basis: 100%;
+  }
+  .bar-actions {
+    margin-left: auto;
+  }
+  main {
+    display: block;
+  }
+  .map {
+    position: static;
+    height: 78vh;
+    padding: 12px 16px 0;
+  }
+  .places {
+    padding: 0 16px 60px;
+  }
+  .group h2 {
+    position: static;
+  }
+  .place {
+    grid-template-columns: 26px minmax(0, 1fr);
+  }
+  .thumb {
+    width: 100%;
+  }
+  .fields {
+    grid-column: 1 / -1;
+  }
+}

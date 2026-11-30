@@ -3033,3 +3033,8 @@ body:has(#about[open]) #tune,
 body:has(#about[open]) #tune-toggle {
   display: none;
 }
+/* Inside the design page only the racket is shown. */
+body.showing > :not(main),
+body.showing #keymap {
+  display: none !important;
+}

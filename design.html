@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0b0d10" />
+    <title>Design the racket · Vocal Cords</title>
+    <meta
+      name="description"
+      content="Choose what the white racket carries: lettering, stickers and patterns, place by place."
+    />
+    <link rel="icon" href="./favicon.svg" />
+    <link rel="stylesheet" href="./design.css" />
+  </head>
+  <body>
+    <header class="bar">
+      <h1>Design the racket</h1>
+      <p class="bar-note">Kept in this browser as you go. It shows on the white finish.</p>
+      <div class="bar-actions">
+        <span id="said" role="status"></span>
+        <button id="copy" type="button">Copy design</button>
+        <button id="reset" type="button">Reset</button>
+        <a class="go" href="./index.html" target="temper-racket">Open the racket</a>
+      </div>
+    </header>
+    <main>
+      <!-- The whole frame from the front, with its three sides laid flat next
+           to each other, and a number at every place that can carry something;
+           or the racket itself, to be looked at from any side. -->
+      <section class="map" aria-label="The racket">
+        <div class="views">
+          <div id="mode" class="seg" role="group" aria-label="What is shown">
+            <button type="button" data-mode="map" aria-pressed="true">Numbered</button>
+            <button type="button" data-mode="live" aria-pressed="false">Racket</button>
+          </div>
+          <div id="angles" class="seg" role="group" aria-label="Seen from" hidden>
+            <button type="button" data-angle="front" aria-pressed="true">Front</button>
+            <button type="button" data-angle="left" aria-pressed="false">Left</button>
+            <button type="button" data-angle="right" aria-pressed="false">Right</button>
+            <button type="button" data-angle="top" aria-pressed="false">Top</button>
+            <button type="button" data-angle="tilted-left" aria-pressed="false">Tilted left</button>
+            <button type="button" data-angle="tilted-right" aria-pressed="false">
+              Tilted right
+            </button>
+          </div>
+          <div id="parts" class="seg" role="group" aria-label="How much of it" hidden>
+            <button type="button" data-part="whole" aria-pressed="true">Whole</button>
+            <button type="button" data-part="head" aria-pressed="false">Head</button>
+          </div>
+        </div>
+        <div id="map" class="map-frame">
+          <canvas id="racket" aria-hidden="true"></canvas>
+          <div id="tags"></div>
+        </div>
+        <div id="live" class="map-frame" hidden>
+          <iframe id="live-racket" title="The racket" tabindex="-1"></iframe>
+          <div id="turn"></div>
+        </div>
+        <p id="map-note" class="map-note">
+          The frame is drawn laid flat: the wall that faces the strings on the inside, the face in
+          the middle, the outside wall on the outside. Round numbers are on a face, square ones on a
+          wall.
+        </p>
+      </section>
+      <section class="places" aria-label="The places">
+        <p id="fit" class="fit" role="status" hidden></p>
+        <div id="list"></div>
+      </section>
+    </main>
+    <datalist id="inks"></datalist>
+    <script src="./skin.js"></script>
+    <script src="./design.js"></script>
+  </body>
+</html>

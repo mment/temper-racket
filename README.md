@@ -46,11 +46,32 @@ G, or the button at the top right, opens the settings sheet. It holds the intro 
 
 Values are kept in the browser's local storage, so they survive a reload on the same machine and nowhere else. A name in bold white has been moved off its default; double-click it to put it back. "Copy settings" puts every value on the clipboard as JSON, which is the way to hand a look over so it can be written into settings.js as the new defaults. The JSON is also shown in the sheet with all of it selected, so where the browser will not let the page reach the clipboard it is one keystroke from being copied by hand.
 
+## Designing the racket
+
+design.html is a page of its own for what the white finish carries. It is reached from the settings sheet (Racket, Design the white finish) or by opening it directly.
+
+On the left it shows the racket from the front with the frame laid flat, so that the wall facing the strings, the face and the outside wall are all in view, and a number at every place that can carry something: 12 on the face of the hoop, 4 on its outside wall, 5 on its inside wall, and 2 on each leg of the throat. Numbers on a face are round, those on a wall square. On the right is the list of those places. Each one is set to one of:
+
+- None: the place is left empty.
+- Text: lettering in one colour.
+- Sticker: words on a sticker, with a colour for the words and one for the sticker.
+- Pattern: wavy tape, striped tape, zigzag, wave, teeth, dot, smiley or sight, with its colour (two for the tapes and the smiley) and, on a face, its length or size.
+
+Every part is set by itself, so nothing is said twice: the legs have places of their own and no longer carry on what is on the hoop. The frame shader reads two strips, one for the hoop and one the two legs share.
+
+Above the racket, Numbered and Racket choose between that map and the racket itself, as its own page draws it (index.html?show, which shows nothing but the racket). The racket can be looked at from the front, from the left and the right side, from the top, and tilted to the left or to the right, whole or only the head, and dragged round by hand; the sides and the top are where the outside wall shows, and tilted is where the inside wall does. It repaints as the design changes.
+
+On the face one thing follows another round the hoop from the foot, anticlockwise, and the room left over is shared out between them, so an empty place closes up. A leg works the same way: down the left one from the hoop, and up the right one from the grip. On the walls each place has a stretch of its own. If a face is given more than fits, the page says by how much.
+
+The design is kept in the browser's local storage, like the settings, so it is on that machine only. A racket open in another tab repaints as the design changes. Reset puts back the design the racket comes with, which is the list `STOCK` in skin.js. Copy design puts the whole design on the clipboard as text, which is how a design made here can be turned into the one the racket comes with.
+
 ## Files and editing
 
 - index.html: controls and page structure
 - style.css: layout and visual styling
 - app.js: WebGL rendering, balls, interaction, audio, and stencil tools
+- skin.js: the outline of the frame, and the white finish's artwork: the places, the design the racket comes with, and the drawing of it. The racket and the design page both load it
+- design.html, design.css, design.js: the page for designing the white finish
 - settings.js: the table of adjustable values, their defaults, and the settings sheet
 - cockpit.js: the dial, lamp and placard of the instrument-panel layout. The page does not use that layout at present, so this draws nothing; it is kept so the layout can be brought back
 - graphs.js: reference curves and interactive graphs

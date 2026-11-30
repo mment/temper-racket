@@ -26,65 +26,8 @@ let inkTexture,
   inkDirty = true;
 const inkExtent = 2.8;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-// Head geometry, in world units. The outline is not an ellipse. Measured off a
-// modelled frame, a hoop is a superellipse, |x/a|^n + |y/b|^n = 1, with n near
-// 2.2 and a little over three quarters as wide as it is long: fuller through the
-// shoulders than an ellipse and straighter down the sides, which is what makes it
-// stand upright in the view instead of reading as a circle. `band` is the beam's
-// half-thickness in the plane of the head, which is how wide the frame reads
-// face-on; `depth` is its half-thickness out of that plane. `edge` squares the
-// cross-section off: a composite beam is a box with chamfered corners, not a
-// round tube.
-// `edge` is how square that box is: the higher, the tighter its corners. At 8
-// they were eased enough to read as rounded; 22 leaves them crisp.
-const HEAD = { a: 2.0, b: 2.58, n: 2.2, band: 0.085, depth: 0.125, edge: 22 };
-// Below the head, measured off the same modelled frame and scaled to this hoop.
-// A leg leaves the hoop where the outline starts turning in toward the bridge,
-// at height `from`, then runs down and in to meet the other one at the shaft.
-// `line` is the right-hand leg's centreline as [x, y] pairs, mirrored for the
-// left, and the beam widens from the first `band` to the second on the way down,
-// so that where the two legs meet they are together as wide as a shaft.
-const THROAT = {
-  from: -1.9,
-  line: [
-    [1.16, -2.33],
-    [0.905, -2.72],
-    [0.715, -3.1],
-    [0.545, -3.48],
-    [0.372, -3.86],
-    [0.243, -4.25],
-    [0.162, -4.63],
-    [0.112, -5.0],
-    [0.108, -5.4],
-  ],
-  band: [0.085, 0.115],
-};
-// How far round from the foot of the hoop a leg leaves it, as an angle.
-// How the frame shader is told where it is on a leg: distance along it, from
-// LEG_BASE at the hoop, in steps of LEG_RUN world units.
-const LEG_BASE = 4,
-  LEG_RUN = 2.3;
-const THROAT_ROOT = Math.atan2(
-  HEAD.a * (1 - (Math.abs(THROAT.from) / HEAD.b) ** HEAD.n) ** (1 / HEAD.n),
-  -THROAT.from,
-);
-// Where a leg joins the hoop, for artwork that runs from one into the other
-// without a break: how far round the hoop from its foot the join is, as a share
-// of the whole way round, and how much of that share a leg covers for each unit
-// of its own measure, so the artwork keeps its scale across the join.
-const JOIN = (() => {
-  const at = -Math.PI / 2 + THROAT_ROOT,
-    hoop = t => {
-      const c = Math.cos(t),
-        s = Math.sin(t),
-        r = (Math.abs(c / HEAD.a) ** HEAD.n + Math.abs(s / HEAD.b) ** HEAD.n) ** (-1 / HEAD.n);
-      return [r * c, r * s];
-    },
-    p = hoop(at - 0.01),
-    q = hoop(at + 0.01),
-    perRadian = Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.02;
-  return { share: THROAT_ROOT / (2 * Math.PI), rate: LEG_RUN / (2 * Math.PI * perRadian) };
-})();
+// The head, the throat and where they join are in skin.js, which the design
+// page reads as well.
 // The grip, as rings of [y, half-width, half-depth] from the collar at the top
 // to the flare of the butt cap. The wrap runs between `wrap[0]` and `wrap[1]`.
 const GRIP = {
@@ -457,6 +400,63 @@ const cam = home();
 // Where the wheel has asked the camera to be; the camera eases after it. `raw`
 // is the zoom before the detent that makes the home pose easy to find again.
 const goal = { ...home(), raw: home().zoom };
+/* Inside the design page (index.html?show) the racket is shown on its own: no
+   words, no panels, nothing to play, and always in the white finish, which is
+   what is being designed. The design page says from where it is looked at, and
+   whether at the whole of it or the head; `show` turns the racket that way
+   about its own middle and stands back far enough for all of it to be seen. */
+const SHOW = new URLSearchParams(location.search).has('show'),
+  showing = { turn: 0, pitch: 0, part: 'whole', set: false };
+function show() {
+  if (!width || !height) return;
+  const low = showing.part === 'head' ? -HEAD.b - HEAD.band : RACKET.butt,
+    mid = (low + RACKET.top) / 2,
+    half = HEAD.a + HEAD.band,
+    sp = Math.sin(showing.pitch),
+    cp = Math.cos(showing.pitch),
+    st = Math.sin(showing.turn),
+    ct = Math.cos(showing.turn);
+  let wide = 0,
+    tall = 0;
+  // The corners of the box it fills, turned as the shader turns them.
+  for (const x of [-half, half])
+    for (const y of [low - mid, RACKET.top - mid])
+      for (const z of [-HEAD.depth, HEAD.depth]) {
+        const y2 = y * cp - z * sp,
+          z2 = y * sp + z * cp,
+          near = 18 / (18 - (-x * st + z2 * ct));
+        wide = Math.max(wide, Math.abs(x * ct + z2 * st) * near);
+        tall = Math.max(tall, Math.abs(y2) * near);
+      }
+  const zoom = 0.88 * Math.min(width / (2 * wide * scale), height / (2 * tall * scale)),
+    pose = {
+      zoom,
+      lookX: 0,
+      lookY: mid,
+      turn: showing.turn,
+      pitch: showing.pitch,
+      roll: 0,
+      panX: 0,
+      panY: 0,
+    };
+  Object.assign(goal, pose, { raw: zoom });
+  // The first time there is nowhere to come from.
+  if (!showing.set) Object.assign(cam, pose);
+  showing.set = true;
+}
+if (SHOW) {
+  S.livery = 'white';
+  document.body.classList.add('showing');
+  addEventListener('message', event => {
+    const asked = event.data?.temperView;
+    if (event.origin !== location.origin || event.source !== parent || !asked) return;
+    if (Number.isFinite(asked.turn)) showing.turn = asked.turn;
+    if (Number.isFinite(asked.pitch))
+      showing.pitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, asked.pitch));
+    if (asked.part === 'whole' || asked.part === 'head') showing.part = asked.part;
+    show();
+  });
+}
 const ZOOM_IN = 2.6;
 // On arrival the racket is seen from further back and still turning, and comes
 // round into the home pose. Nothing waits on it: the strings play the whole way.
@@ -470,7 +470,7 @@ let arrival = null;
 // racket drops out of sight at the foot (`leaving`), which clears the page for
 // the racket to arrive the way it always has. The panels come in once it is
 // home. About, at the top, brings the words and the low racket back.
-let hero = S.introCard,
+let hero = S.introCard && !SHOW,
   // On load the racket is not yet in sight: it comes up into its low place.
   rising = hero ? { start: null } : null,
   leaving = null;
@@ -523,7 +523,7 @@ addEventListener('about:leave', () => {
   }
 });
 if (hero) document.body.classList.add('arriving');
-else arrive(S.intro && !reduced ? { start: null } : null);
+else arrive(S.intro && !reduced && !SHOW ? { start: null } : null);
 const EASE = {
   out: t => 1 - (1 - t) ** 3,
   inout: t => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2),
@@ -967,185 +967,39 @@ function drawMark(word) {
   }
 }
 drawMark(S.markText);
-/** The white finish's artwork, as one long strip that wraps the frame: its
- *  length runs round the hoop from the foot, and its height runs across the
- *  beam from the wall facing the strings (top), over the face, to the outside
- *  wall (bottom). Bold stickers on white paint: hazard tape, lettering, labels
- *  and a few signs. It is drawn in a space where a unit is the same size both
- *  ways on the racket, whatever width the card can take. */
-function drawSkin(width) {
-  const canvas = document.createElement('canvas'),
-    LONG = 8784,
-    TALL = 256,
-    // Across the beam: the inner wall, the face and the outer wall.
-    FACE = [70, 186];
-  canvas.width = width;
-  canvas.height = TALL;
-  const c = canvas.getContext('2d');
-  c.fillStyle = '#f4f3ee';
-  c.fillRect(0, 0, width, TALL);
-  c.scale(width / LONG, 1);
-  const RED = '#d8232a',
-    YELLOW = '#f7d117',
-    BLACK = '#15161a',
-    GREEN = '#1d7a46',
-    BLUE = '#2f7fd6',
-    VIOLET = '#7b3fd0',
-    type = size => `900 ${size}px "Arial Black", "Helvetica Neue", Arial, sans-serif`;
-  const hazard = (x0, x1, y0, y1) => {
-    c.save();
-    c.beginPath();
-    c.rect(x0, y0, x1 - x0, y1 - y0);
-    c.clip();
-    c.fillStyle = YELLOW;
-    c.fillRect(x0, y0, x1 - x0, y1 - y0);
-    c.fillStyle = BLACK;
-    const pitch = 96,
-      lean = y1 - y0;
-    for (let x = x0 - lean; x < x1 + lean; x += pitch) {
-      c.beginPath();
-      c.moveTo(x, y1);
-      c.lineTo(x + pitch / 2, y1);
-      c.lineTo(x + pitch / 2 + lean, y0);
-      c.lineTo(x + lean, y0);
-      c.fill();
-    }
-    c.restore();
-  };
-  const words = (x, text, colour, size = 78, y = (FACE[0] + FACE[1]) / 2) => {
-    c.font = type(size);
-    c.fillStyle = colour;
-    c.textBaseline = 'middle';
-    c.textAlign = 'left';
-    c.fillText(text, x, y + size * 0.06);
-    return x + c.measureText(text).width;
-  };
-  const label = (x, text, ground, ink, y0 = FACE[0] + 8, y1 = FACE[1] - 8, size = 54) => {
-    c.font = type(size);
-    const w = c.measureText(text).width + 70;
-    c.fillStyle = ground;
-    c.beginPath();
-    c.roundRect(x, y0, w, y1 - y0, 14);
-    c.fill();
-    words(x + 35, text, ink, size, (y0 + y1) / 2);
-    return x + w;
-  };
-  const triangles = (x0, x1, y0, y1, colour) => {
-    c.fillStyle = colour;
-    for (let x = x0; x + 90 <= x1; x += 130) {
-      c.beginPath();
-      c.moveTo(x, y1);
-      c.lineTo(x + 90, y1);
-      c.lineTo(x + 45, y0);
-      c.fill();
-    }
-  };
-  const line = (x0, x1, y, swing, step, colour, thick, smooth) => {
-    c.strokeStyle = colour;
-    c.lineWidth = thick;
-    c.lineJoin = smooth ? 'round' : 'miter';
-    c.lineCap = 'round';
-    c.beginPath();
-    for (let x = x0, k = 0; x <= x1; x += smooth ? 8 : step, k++) {
-      const dy = smooth ? Math.sin(((x - x0) / step) * Math.PI) * swing : k % 2 ? swing : -swing;
-      k ? c.lineTo(x, y + dy) : c.moveTo(x, y + dy);
-    }
-    c.stroke();
-  };
-  const mid = (FACE[0] + FACE[1]) / 2,
-    widthOf = (text, size) => {
-      c.font = type(size);
-      return c.measureText(text).width;
-    };
-  // The face of the beam carries one thing after another round the hoop from
-  // the foot, anticlockwise as it is looked at. Each says how long it is and
-  // draws itself where it is put; what room is left over is shared out as the
-  // gaps between them, so nothing runs into its neighbour whatever the fonts
-  // on this machine measure. The foot itself is left clear for the wordmark.
-  const lettering = (text, colour) => ({ w: widthOf(text, 78), draw: x => words(x, text, colour) }),
-    plate = (text, ground) => ({
-      w: widthOf(text, 54) + 70,
-      draw: x => label(x, text, ground, '#fff'),
-    }),
-    tape = w => ({ w, draw: x => hazard(x, x + w, FACE[0] + 14, FACE[1] - 14) }),
-    disc = (r, face) => ({
-      w: 2 * r,
-      draw: x => {
-        c.fillStyle = YELLOW;
-        c.beginPath();
-        c.arc(x + r, mid, r, 0, Math.PI * 2);
-        c.fill();
-        if (!face) return;
-        // Two eyes and a smile.
-        c.fillStyle = c.strokeStyle = BLACK;
-        c.beginPath();
-        c.arc(x + r - 17, mid - 13, 6, 0, Math.PI * 2);
-        c.arc(x + r + 17, mid - 13, 6, 0, Math.PI * 2);
-        c.fill();
-        c.lineWidth = 6;
-        c.beginPath();
-        c.arc(x + r, mid + 2, 26, 0.2 * Math.PI, 0.8 * Math.PI);
-        c.stroke();
-      },
-    }),
-    // A sight: a ring, and a cross with a gap at the middle.
-    sight = {
-      w: 112,
-      draw: x => {
-        const at = x + 56;
-        c.strokeStyle = RED;
-        c.lineWidth = 13;
-        c.beginPath();
-        c.arc(at, mid, 38, 0, Math.PI * 2);
-        for (const [dx, dy] of [
-          [1, 0],
-          [-1, 0],
-          [0, 1],
-          [0, -1],
-        ]) {
-          c.moveTo(at + dx * 14, mid + dy * 14);
-          c.lineTo(at + dx * 56, mid + dy * 56);
-        }
-        c.stroke();
-      },
-    },
-    zigzag = { w: 640, draw: x => line(x, x + 640, mid, 30, 64, BLUE, 16, false) };
-  const lane = [
-      lettering('TEMPER STRING WORKS · EVERY HIT IS THE NEXT NOTE', RED),
-      plate('CAUTION', BLACK),
-      sight,
-      tape(520),
-      disc(48, true),
-      plate('TENSION', RED),
-      zigzag,
-      plate('NO WRONG NOTES', BLACK),
-      disc(34, false),
-      plate('TOPSPIN', BLUE),
-      tape(460),
-      lettering('HANDLE WITH SPIN', RED),
-    ],
-    CLEAR = 300,
-    spare = LONG - 2 * CLEAR - lane.reduce((sum, item) => sum + item.w, 0),
-    gap = Math.max(40, spare / (lane.length - 1));
-  let x = CLEAR;
-  for (const item of lane) {
-    item.draw(x);
-    x += item.w + gap;
+/** Draw the white finish's artwork from the design in use and hand it to the
+ *  frame shader, the hoop's strip and the legs': once at the start, and again
+ *  whenever the design page, open in another tab or window, changes the
+ *  design. */
+function loadSkin() {
+  if (!skinTexture) return;
+  const design = SKIN.read(),
+    most = Math.min(8192, gl.getParameter(gl.MAX_TEXTURE_SIZE));
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  for (const [unit, texture, strip, width] of [
+    [gl.TEXTURE5, skinTexture, 'hoop', most],
+    [gl.TEXTURE6, legTexture, 'legs', most / 2],
+  ]) {
+    gl.activeTexture(unit);
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.texImage2D(
+      gl.TEXTURE_2D,
+      0,
+      gl.RGBA,
+      gl.RGBA,
+      gl.UNSIGNED_BYTE,
+      SKIN.draw(width, design, strip),
+    );
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   }
-  // The walls of the beam carry their own runs, clear of the foot as well: tape
-  // and a wave on the outside, a banner and rows of teeth on the inside.
-  hazard(360, 1700, 196, TALL);
-  hazard(2600, 3800, 196, TALL);
-  line(4300, 5600, 222, 20, 110, VIOLET, 14, true);
-  hazard(6900, 8400, 196, TALL);
-  c.fillStyle = BLACK;
-  c.fillRect(2000, 6, 1500, 54);
-  words(2040, 'KEEP THE BALL IN PLAY · KEEP THE BALL IN PLAY', '#fff', 38, 33);
-  triangles(4150, 5000, 10, 58, GREEN);
-  triangles(6300, 7100, 10, 58, RED);
-  return canvas;
 }
-/** Hand the drawn mark to the frame shader, again whenever it is redrawn. */
+addEventListener('storage', event => {
+  if (event.key === SKIN.STORE || event.key === null) loadSkin();
+});
 function loadMark() {
   if (!markTexture) return;
   gl.activeTexture(gl.TEXTURE2);
@@ -1207,7 +1061,14 @@ function markPlace() {
 }
 // The head: a tube swept around the outline the stringbed is inscribed in. It
 // shares the string camera, so it tilts and takes perspective with the bed.
-let frameProgram, frameBuffer, frameLoc, frameCount, frameBare, markTexture, skinTexture;
+let frameProgram,
+  frameBuffer,
+  frameLoc,
+  frameCount,
+  frameBare,
+  markTexture,
+  skinTexture,
+  legTexture;
 // Builds the frame's mesh and hands it to the card.
 let loadFrame = () => {};
 if (gl) {
@@ -1236,7 +1097,7 @@ void main(){
 #define FW(x) .02
 #endif
 precision highp float;
-uniform sampler2D mark; uniform vec3 accent; uniform vec3 finish; uniform vec4 badge; uniform vec4 site; uniform vec3 paint; uniform sampler2D skin; uniform float coat; uniform vec3 plastic; uniform vec2 craze; uniform float contact;
+uniform sampler2D mark; uniform vec3 accent; uniform vec3 finish; uniform vec4 badge; uniform vec4 site; uniform vec3 paint; uniform sampler2D skin; uniform sampler2D legs; uniform float coat; uniform vec3 plastic; uniform vec2 craze; uniform float contact;
 uniform vec3 keyDir; uniform vec3 glint; uniform vec4 lamp; uniform vec3 tint; uniform vec2 gloss;
 varying vec3 n; varying vec3 world; varying vec3 eye; varying vec2 cs; varying vec2 kin;
 ${STUDIO}float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -1430,25 +1291,24 @@ void main(){
   // second time with the jump moved to the right-hand side, and each half of
   // the hoop takes the reading that is smooth there.
   float ringA=(atan(world.y,world.x)+1.5707963)*.15915494,ringB=(atan(-world.y,-world.x)+4.7123890)*.15915494;
-  // The frame is one tube from the grip up a leg, round the hoop and down the
-  // other leg, and the artwork is laid along it that way. Each leg picks the
-  // strip up at the place on the hoop where it joins and carries it on at the
-  // same scale, the left leg forwards and the right leg backwards, so a word
-  // that starts on a leg runs on into the hoop and is not cut off at the join.
-  float legway=mix(${(1 - JOIN.share).toFixed(4)}+(kin.y-4.)*${JOIN.rate.toFixed(4)},
-   ${JOIN.share.toFixed(4)}-(kin.y-4.)*${JOIN.rate.toFixed(4)},step(0.,world.x));
+  // The legs have artwork of their own, so that nothing on the hoop is said
+  // again on a leg. The two share one strip, half as long as the hoop's and at
+  // the same scale: the left leg runs down it from its start, and the right
+  // leg up it to its end, so that what is on them reads the way round that the
+  // hoop reads.
+  float down=(kin.y-4.)*${JOIN.rate.toFixed(4)};
+  float legway=mix(2.*down,1.-2.*down,step(0.,world.x));
   float across=1.-atan(abs(cs.y),cs.x)*.31830989;
-  vec3 art=mix(texture2D(skin,vec2(mix(ringB,legway,leg),across)).rgb,
-   texture2D(skin,vec2(mix(ringA,legway,leg),across)).rgb,step(0.,world.x));
-  // Near a join the leg and the hoop lie side by side for a little way, and
-  // both would show the same stretch of the strip. So it is handed over at one
-  // place, a short way below the join: the hoop carries the artwork down to
-  // there and is plain white beyond it, all along the bridge between the two
-  // joins, where the wordmark goes; and each leg is plain down to there and
-  // carries it from there on. Nothing is printed twice and nothing is lost.
+  vec3 art=mix(mix(texture2D(skin,vec2(ringB,across)).rgb,texture2D(skin,vec2(ringA,across)).rgb,step(0.,world.x)),
+   texture2D(legs,vec2(legway,across)).rgb,leg);
+  // Near a join the leg and the hoop lie side by side for a little way. The
+  // hoop carries its artwork down to a short way below the join and is plain
+  // white beyond it, all along the bridge between the two joins, where the
+  // wordmark goes; and each leg is plain down to there and carries its own
+  // from there on.
   float foot=abs(atan(world.x,-world.y))*.15915494,handover=${(JOIN.share - 0.028).toFixed(4)};
   float plain=mix(1.-smoothstep(handover-.003,handover+.003,foot),
-   1.-smoothstep(.028-.003,.028+.003,(kin.y-4.)*${JOIN.rate.toFixed(4)}),leg);
+   1.-smoothstep(.028-.003,.028+.003,down),leg);
   art=mix(art,vec3(.957,.953,.933),plain);
   art*=art;
   color=art*(.12*lamp.w+.62*diffuse+.1*fill)*tint*(1.-.25*dull)+(color-base)*.55;
@@ -1587,6 +1447,7 @@ void main(){
       'site',
       'paint',
       'skin',
+      'legs',
       'coat',
       'plastic',
       'swell',
@@ -1940,22 +1801,8 @@ void main(){
     loadFrame();
     // The second finish: white paint with its graphics, wrapped round the beam.
     skinTexture = gl.createTexture();
-    gl.activeTexture(gl.TEXTURE5);
-    gl.bindTexture(gl.TEXTURE_2D, skinTexture);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-    gl.texImage2D(
-      gl.TEXTURE_2D,
-      0,
-      gl.RGBA,
-      gl.RGBA,
-      gl.UNSIGNED_BYTE,
-      drawSkin(Math.min(8192, gl.getParameter(gl.MAX_TEXTURE_SIZE))),
-    );
-    gl.generateMipmap(gl.TEXTURE_2D);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    legTexture = gl.createTexture();
+    loadSkin();
   } catch (e) {
     // Said out loud: a frame that silently fails to draw is hard to notice
     // against a backdrop this dark.
@@ -1984,6 +1831,9 @@ function renderFrame() {
   gl.activeTexture(gl.TEXTURE5);
   gl.bindTexture(gl.TEXTURE_2D, skinTexture);
   gl.uniform1i(frameLoc.skin, 5);
+  gl.activeTexture(gl.TEXTURE6);
+  gl.bindTexture(gl.TEXTURE_2D, legTexture);
+  gl.uniform1i(frameLoc.legs, 6);
   gl.uniform1f(frameLoc.coat, S.livery === 'white' ? 1 : 0);
   // The grommets and the bumper: coloured on the white racket, black on the black.
   gl.uniform3fv(
@@ -2853,6 +2703,7 @@ function resize() {
     goal.raw *= by;
   }
   layoutBand();
+  if (SHOW) show();
   strings.length = 0;
   for (const vertical of [true, false]) {
     const own = family(vertical),
@@ -4120,6 +3971,11 @@ tune.on(['phoneZoom'], () => {
   resize();
   goHome();
 });
+// The design page opens beside this one, so the racket can be watched while
+// its artwork is changed there.
+// This page has a name so that the design page's way back lands here again.
+if (!window.name) window.name = 'temper-racket';
+tune.action('design', () => window.open('./design.html', 'temper-design'));
 tune.action('replay', () => {
   goHome();
   arrive({ start: null });
