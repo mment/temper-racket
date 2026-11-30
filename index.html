@@ -43,6 +43,10 @@
             <path class="sound-slash" d="m15 9 6 6m0-6-6 6" />
           </svg>
         </button>
+        <!-- Opens the card about the string this racket is strung with. -->
+        <button type="button" id="about-open" aria-haspopup="dialog" aria-controls="about">
+          About
+        </button>
       </div>
     </div>
     <section class="dock" aria-label="Controls and test data">
@@ -76,71 +80,336 @@
             <input id="tension" type="range" min="16" max="32" step="0.5" value="24" />
           </div>
         </div>
-        <footer aria-label="Settings">
+        <footer aria-label="Stencil tools">
+          <!-- Three cards, in the places of the play cards: the stencils to stamp
+               and what to do about a mark, the brush, and the ink. -->
           <div id="stencil-tools" hidden>
-            <div id="stencil-presets" aria-label="Stencil presets">
-              <div class="preset-panel" role="group" aria-label="Stencil examples">
-                <button type="button" data-stencil="temper" title="Add TEMPER stencil">
-                  <canvas
-                    class="preset-preview"
-                    width="160"
-                    height="120"
-                    aria-hidden="true"
-                  ></canvas
-                  ><span>TEMPER</span></button
-                ><button type="button" data-stencil="monogram" title="Add Monogram stencil">
-                  <canvas
-                    class="preset-preview"
-                    width="160"
-                    height="120"
-                    aria-hidden="true"
-                  ></canvas
-                  ><span>Monogram</span></button
-                ><button type="button" data-stencil="cross" title="Add Cross stencil">
-                  <canvas
-                    class="preset-preview"
-                    width="160"
-                    height="120"
-                    aria-hidden="true"
-                  ></canvas
-                  ><span>Cross</span></button
-                ><button type="button" data-stencil="stripes" title="Add Stripes stencil">
-                  <canvas
-                    class="preset-preview"
-                    width="160"
-                    height="120"
-                    aria-hidden="true"
-                  ></canvas
-                  ><span>Stripes</span></button
-                ><button type="button" data-stencil="target" title="Add Target stencil">
-                  <canvas
-                    class="preset-preview"
-                    width="160"
-                    height="120"
-                    aria-hidden="true"
-                  ></canvas
-                  ><span>Target</span>
-                </button>
+            <div class="tool-card" id="tool-stencils">
+              <div class="graph-head">
+                <span>Stencils</span>
+                <span class="tool-actions">
+                  <button id="eraser" aria-pressed="false">Eraser</button
+                  ><button id="undo">Undo</button><button id="clear-ink">Clear</button>
+                </span>
+              </div>
+              <div id="stencil-presets" aria-label="Stencil presets">
+                <div class="preset-panel" role="group" aria-label="Stencil examples">
+                  <button type="button" data-stencil="temper" title="Add TEMPER stencil">
+                    <canvas
+                      class="preset-preview"
+                      width="160"
+                      height="120"
+                      aria-hidden="true"
+                    ></canvas
+                    ><span>TEMPER</span></button
+                  ><button type="button" data-stencil="monogram" title="Add Monogram stencil">
+                    <canvas
+                      class="preset-preview"
+                      width="160"
+                      height="120"
+                      aria-hidden="true"
+                    ></canvas
+                    ><span>Monogram</span></button
+                  ><button type="button" data-stencil="cross" title="Add Cross stencil">
+                    <canvas
+                      class="preset-preview"
+                      width="160"
+                      height="120"
+                      aria-hidden="true"
+                    ></canvas
+                    ><span>Cross</span></button
+                  ><button type="button" data-stencil="stripes" title="Add Stripes stencil">
+                    <canvas
+                      class="preset-preview"
+                      width="160"
+                      height="120"
+                      aria-hidden="true"
+                    ></canvas
+                    ><span>Stripes</span></button
+                  ><button type="button" data-stencil="target" title="Add Target stencil">
+                    <canvas
+                      class="preset-preview"
+                      width="160"
+                      height="120"
+                      aria-hidden="true"
+                    ></canvas
+                    ><span>Target</span>
+                  </button>
+                </div>
               </div>
             </div>
-            <div class="ink-choice">
-              <label for="ink-color">Ink</label
-              ><input id="ink-color" type="color" value="#ffffff" aria-label="Ink colour" />
+            <!-- The brush: four sizes, drawn one inside the other at about the
+                 size they paint. The one in use is the solid ring; the rest
+                 are dotted. -->
+            <div class="tool-card" id="tool-brush">
+              <div class="graph-head">
+                <span>Brush</span><output id="brush-value" for="brush-size">56 px</output>
+              </div>
+              <svg id="brush-sizes" viewBox="0 0 210 210" role="radiogroup" aria-label="Brush size">
+                <circle
+                  class="choice"
+                  cx="105"
+                  cy="105"
+                  r="94"
+                  data-size="144"
+                  role="radio"
+                  aria-label="144 pixels"
+                />
+                <circle
+                  class="choice"
+                  cx="105"
+                  cy="105"
+                  r="63"
+                  data-size="96"
+                  role="radio"
+                  aria-label="96 pixels"
+                />
+                <circle
+                  class="choice"
+                  cx="105"
+                  cy="105"
+                  r="37"
+                  data-size="56"
+                  role="radio"
+                  aria-label="56 pixels"
+                />
+                <circle
+                  class="choice"
+                  cx="105"
+                  cy="105"
+                  r="16"
+                  data-size="24"
+                  role="radio"
+                  aria-label="24 pixels"
+                />
+              </svg>
+              <input id="brush-size" type="hidden" value="56" />
             </div>
-            <div class="brush-control">
-              <label for="brush-size">Brush <output id="brush-value">64 px</output></label
-              ><input id="brush-size" type="range" min="16" max="160" value="64" />
+            <!-- The ink: a few to choose from, each a ring in its own colour.
+                 The one in use is solid, with its middle filled. -->
+            <div class="tool-card" id="tool-ink">
+              <div class="graph-head">
+                <span>Ink</span><output id="ink-value" for="ink-color">White</output>
+              </div>
+              <svg id="ink-colours" viewBox="0 0 132 198" role="radiogroup" aria-label="Ink colour">
+                <g
+                  class="choice"
+                  data-ink="#ffffff"
+                  style="--c: #ffffff"
+                  data-name="White"
+                  role="radio"
+                  aria-label="White"
+                  transform="translate(35 35)"
+                >
+                  <circle class="ring" r="25" />
+                  <circle class="fill" r="14" />
+                </g>
+                <g
+                  class="choice"
+                  data-ink="#f6e21a"
+                  style="--c: #f6e21a"
+                  data-name="Yellow"
+                  role="radio"
+                  aria-label="Yellow"
+                  transform="translate(97 35)"
+                >
+                  <circle class="ring" r="25" />
+                  <circle class="fill" r="14" />
+                </g>
+                <g
+                  class="choice"
+                  data-ink="#e5383b"
+                  style="--c: #e5383b"
+                  data-name="Red"
+                  role="radio"
+                  aria-label="Red"
+                  transform="translate(35 99)"
+                >
+                  <circle class="ring" r="25" />
+                  <circle class="fill" r="14" />
+                </g>
+                <g
+                  class="choice"
+                  data-ink="#3a7bff"
+                  style="--c: #3a7bff"
+                  data-name="Blue"
+                  role="radio"
+                  aria-label="Blue"
+                  transform="translate(97 99)"
+                >
+                  <circle class="ring" r="25" />
+                  <circle class="fill" r="14" />
+                </g>
+                <g
+                  class="choice"
+                  data-ink="#2ecc71"
+                  style="--c: #2ecc71"
+                  data-name="Green"
+                  role="radio"
+                  aria-label="Green"
+                  transform="translate(35 163)"
+                >
+                  <circle class="ring" r="25" />
+                  <circle class="fill" r="14" />
+                </g>
+                <g
+                  class="choice"
+                  data-ink="#ff6fae"
+                  style="--c: #ff6fae"
+                  data-name="Pink"
+                  role="radio"
+                  aria-label="Pink"
+                  transform="translate(97 163)"
+                >
+                  <circle class="ring" r="25" />
+                  <circle class="fill" r="14" />
+                </g>
+              </svg>
+              <input id="ink-color" type="hidden" value="#ffffff" />
             </div>
-            <button id="eraser" aria-pressed="false">Eraser</button><button id="undo">Undo</button
-            ><button id="clear-ink">Clear</button>
           </div>
         </footer>
       </div>
     </section>
     <div id="play-cursor" aria-hidden="true"></div>
+    <!-- What the page opens on: the string the racket is strung with, set in
+         the middle of the page with the racket only just in sight below it, and
+         the two ways on from here, into the instrument or to the shop. -->
+    <dialog id="about" aria-labelledby="about-title">
+      <div class="about-body">
+        <!-- The string's mark. Each of its lines is a path of its own, top to
+             bottom, so that each can be plucked. -->
+        <h2 id="about-title">
+          <svg
+            id="about-logo"
+            viewBox="48.44 163.63 393.03 170.57"
+            role="img"
+            aria-label="Vocal Cords"
+            fill="currentColor"
+          >
+            <path
+              class="line"
+              data-y="170.78"
+              d="M376.618 171.937L410.228 171.937L410.228 169.630L376.618 169.630ZM315.137 171.937L352.276 171.937L351.424 169.630L315.992 169.630ZM243.153 171.937L291.136 171.937L291.136 170.059C290.844 169.910 290.502 169.773 290.184 169.630L247.958 169.630C246.285 170.314 244.696 171.092 243.153 171.937M155.687 171.937L203.884 171.937C202.382 171.092 200.840 170.317 199.226 169.630L160.339 169.630C158.731 170.320 157.183 171.088 155.687 171.937M145.730 171.937L146.330 169.630L112.826 169.630L112.223 171.937ZM58.860 171.937L94.071 171.937L93.512 169.630L58.049 169.630Z"
+            />
+            <path
+              class="line"
+              data-y="180.11"
+              d="M376.618 181.260L410.228 181.260L410.228 178.953L376.618 178.953ZM311.688 181.260L355.727 181.260L354.872 178.953L312.540 178.953ZM231.486 181.260L291.136 181.260L291.136 178.953L233.569 178.953C232.826 179.684 232.167 180.480 231.486 181.260M144.287 181.260L215.337 181.260C214.662 180.483 214.015 179.684 213.282 178.953L146.355 178.953C145.621 179.684 144.962 180.480 144.287 181.260M143.910 178.953L110.379 178.953L109.772 181.260L143.310 181.260ZM62.144 181.260L96.338 181.260L95.779 178.953L61.329 178.953Z"
+            />
+            <path
+              class="line"
+              data-y="189.43"
+              d="M376.618 190.583L410.228 190.583L410.228 188.276L376.618 188.276ZM308.236 190.583L359.176 190.583L358.324 188.273L309.091 188.273ZM225.403 190.583L291.136 190.583L291.136 188.273L226.513 188.273C226.106 189.022 225.764 189.806 225.403 190.583M107.325 190.583L221.451 190.583C221.084 189.803 220.732 189.025 220.316 188.273L107.931 188.273ZM65.428 190.583L98.605 190.583L98.042 188.273L64.613 188.273Z"
+            />
+            <path
+              class="line"
+              data-y="198.75"
+              d="M376.618 199.903L410.228 199.903L410.228 197.596L376.618 197.596ZM304.784 199.903L362.628 199.903L361.773 197.595L305.640 197.595ZM289.612 199.903L291.136 199.903L291.136 197.595L283.685 197.595C285.803 198.224 287.781 199.004 289.612 199.903M173.477 197.595L105.484 197.595L104.878 199.903L170.691 199.903C171.503 198.998 172.439 198.227 173.477 197.595M68.709 199.903L100.869 199.903L100.309 197.595L67.897 197.595ZM188.964 199.903L259.526 199.903C260.583 198.986 261.855 198.217 263.320 197.595L186.177 197.595C187.216 198.227 188.152 198.998 188.964 199.903"
+            />
+            <path
+              class="line"
+              data-y="208.07"
+              d="M376.618 209.226L410.228 209.226L410.228 206.919L376.618 206.919ZM335.225 209.226L366.080 209.226L365.224 206.918L334.653 206.918ZM331.186 206.918L302.188 206.918L301.336 209.226L330.567 209.226ZM167.566 206.918L103.037 206.918L102.912 207.388L102.688 207.388L102.576 206.918L71.181 206.918L71.992 209.226L167.501 209.226C167.485 208.949 167.420 208.685 167.420 208.405C167.420 207.895 167.510 207.413 167.566 206.918M192.086 206.918C192.145 207.413 192.232 207.895 192.232 208.405C192.232 208.685 192.170 208.949 192.151 209.226L255.701 209.226C255.682 208.949 255.611 208.688 255.611 208.405C255.611 207.892 255.710 207.413 255.772 206.918Z"
+            />
+            <path
+              class="line"
+              data-y="217.40"
+              d="M376.618 218.549L410.228 218.549L410.228 216.242L376.618 216.242ZM337.542 218.549L369.531 218.549L368.676 216.241L336.967 216.241ZM328.692 216.241L298.739 216.241L297.884 218.549L328.073 218.549ZM284.015 218.549L291.587 218.549L291.587 216.241L290.921 216.241C288.891 217.280 286.518 218.004 284.015 218.549M170.153 216.241L135.225 216.241C135.387 217.016 135.552 217.790 135.757 218.549L172.479 218.549C171.602 217.889 170.831 217.109 170.153 216.241M134.233 216.241L74.465 216.241L75.276 218.549L133.636 218.549ZM187.176 218.549L262.004 218.549C260.760 217.927 259.712 217.140 258.823 216.241L189.502 216.241C188.824 217.109 188.053 217.889 187.176 218.549"
+            />
+            <path
+              class="line"
+              data-y="226.71"
+              d="M376.618 227.868L435.488 227.868L435.488 225.561L376.618 225.561ZM294.435 227.868L372.980 227.868L372.125 225.561L295.287 225.561ZM226.799 227.868L291.587 227.868L291.587 225.561L225.590 225.561C225.966 226.348 226.373 227.110 226.799 227.868M78.560 227.868L131.217 227.868L131.817 225.561L77.745 225.561ZM220.023 227.868C220.456 227.110 220.875 226.348 221.258 225.561L138.372 225.561C138.751 226.345 139.159 227.113 139.588 227.868Z"
+            />
+            <path
+              class="line"
+              data-y="236.04"
+              d="M376.618 237.191L435.488 237.191L435.488 234.884L376.618 234.884ZM233.961 237.191L376.432 237.191L375.577 234.884L291.839 234.884L291.587 235.559L291.587 234.884L231.884 234.884C232.577 235.655 233.208 236.470 233.961 237.191M128.797 237.191L129.397 234.884L81.029 234.884L81.844 237.191ZM214.927 234.884L144.604 234.884C145.307 235.677 146.034 236.451 146.799 237.191L212.868 237.191C213.611 236.470 214.239 235.652 214.927 234.884"
+            />
+            <path
+              class="line"
+              data-y="245.36"
+              d="M344.504 246.511L435.488 246.511L435.488 244.204L343.929 244.204ZM321.284 244.204L243.912 244.204C245.570 245.074 247.308 245.830 249.108 246.511L320.681 246.511ZM126.378 246.511L126.978 244.204L84.313 244.204L85.125 246.511ZM161.371 246.511L198.041 246.511C199.785 245.827 201.471 245.074 203.088 244.204L156.374 244.204C157.969 245.074 159.649 245.827 161.371 246.511"
+            />
+            <path
+              class="line"
+              data-y="252.47"
+              d="M384.172 253.623L438.380 253.623C436.912 252.796 435.205 252.031 433.383 251.315L387.561 251.315C386.342 252.009 385.232 252.796 384.172 253.623M344.564 251.315L290.346 251.315L290.346 253.623L350.006 253.623C348.270 252.758 346.454 251.990 344.564 251.315M268.180 251.315L211.789 251.315L211.789 253.623L273.317 253.623C271.697 252.734 269.981 251.965 268.180 251.315M68.553 253.623L125.439 253.623L126.008 251.315L72.922 251.315C71.411 252.015 69.949 252.783 68.553 253.623M141.544 253.623L192.891 253.623C191.563 252.808 190.239 252 188.811 251.315L145.814 251.315C144.343 252.021 142.909 252.780 141.544 253.623"
+            />
+            <path
+              class="line"
+              data-y="261.79"
+              d="M376.662 262.946L438.470 262.946L438.470 260.638L378.027 260.638C377.570 261.406 377.035 262.125 376.662 262.946M59.759 260.638C59.041 261.382 58.360 262.153 57.703 262.946L123.147 262.946L123.716 260.638ZM360.208 260.638L290.346 260.638L290.346 262.946L362.488 262.946C361.763 262.147 361.001 261.378 360.208 260.638M201.760 260.638L132.924 260.638C132.209 261.382 131.528 262.150 130.871 262.946L203.694 262.946C203.054 262.171 202.457 261.366 201.760 260.638M211.789 262.946L283.026 262.946C282.578 262.140 282.099 261.363 281.564 260.638L211.789 260.638Z"
+            />
+            <path
+              class="line"
+              data-y="271.12"
+              d="M374.494 272.269L438.470 272.269L438.470 269.961L374.725 269.961C374.609 270.714 374.547 271.488 374.494 272.269M121.421 269.961L53.048 269.961C52.653 270.723 52.243 271.479 51.895 272.269L120.855 272.269ZM367.491 269.961L290.346 269.961L290.346 272.269L368.701 272.269C368.334 271.476 367.911 270.720 367.491 269.961M285.479 269.961L211.789 269.961L211.789 272.269L245.638 272.269L245.638 271.734L247.796 271.734C249.161 271.734 250.346 271.927 251.369 272.269L285.784 272.269C285.713 271.476 285.613 270.704 285.479 269.961M126.198 269.961C125.796 270.723 125.374 271.479 125.019 272.269L209.603 272.269C209.248 271.476 208.822 270.726 208.418 269.961Z"
+            />
+            <path
+              class="line"
+              data-y="280.43"
+              d="M89.198 279.281L49.584 279.281C49.407 280.040 49.264 280.811 49.127 281.588L86.086 281.588C86.966 280.711 87.986 279.928 89.198 279.281M119.129 279.281L112.863 279.281C114.776 279.950 116.601 280.702 118.234 281.588L118.563 281.588ZM371.102 279.281L335.962 279.281C336.802 279.959 337.542 280.724 338.161 281.588L371.556 281.588C371.419 280.811 371.282 280.034 371.102 279.281M290.346 281.588L324.195 281.588L324.195 279.281L290.346 279.281ZM177.047 281.588L245.638 281.588L245.638 279.281L174.693 279.281C175.583 279.937 176.360 280.721 177.047 281.588M285.199 281.588C285.383 280.848 285.501 280.065 285.619 279.281L255.676 279.281C255.558 280.117 255.290 280.886 254.864 281.588ZM157.699 281.588C158.389 280.721 159.167 279.937 160.056 279.281L122.671 279.281C122.488 280.040 122.332 280.811 122.189 281.588ZM417.542 279.281L374.756 279.281C374.902 280.099 375.132 280.833 375.346 281.588L424.688 281.588C422.203 280.606 419.744 279.847 417.542 279.281"
+            />
+            <path
+              class="line"
+              data-y="289.76"
+              d="M82.852 288.604L48.461 288.604C48.461 288.738 48.443 288.862 48.443 288.996C48.443 289.646 48.514 290.271 48.539 290.911L82.895 290.911C82.845 290.460 82.749 290.028 82.749 289.562C82.749 289.232 82.827 288.927 82.852 288.604M121.505 288.604C121.502 288.738 121.483 288.865 121.483 288.996C121.483 289.646 121.555 290.271 121.583 290.911L155.012 290.911C154.965 290.463 154.878 290.025 154.878 289.562C154.878 289.235 154.950 288.927 154.975 288.604ZM290.346 290.911L324.195 290.911L324.195 288.604L290.346 288.604ZM280.445 290.911C281.060 290.180 281.630 289.409 282.152 288.604L179.775 288.604C179.796 288.927 179.868 289.235 179.868 289.562C179.868 290.025 179.781 290.463 179.734 290.911ZM340.415 290.911L372.147 290.911C372.175 290.271 372.246 289.652 372.246 288.996C372.246 288.862 372.227 288.738 372.224 288.604L340.462 288.604C340.481 288.930 340.552 289.226 340.552 289.562C340.552 290.034 340.459 290.460 340.415 290.911M435.591 288.604L378.686 288.604C379.324 289.447 380.067 290.180 380.810 290.911L437.587 290.911C436.999 290.103 436.306 289.347 435.591 288.604"
+            />
+            <path
+              class="line"
+              data-y="299.08"
+              d="M400.336 300.231L441.356 300.231C441.235 299.441 441.061 298.676 440.865 297.924L392.472 297.924C395.314 298.965 398.038 299.696 400.336 300.231M86.484 297.924L49.373 297.924C49.540 298.710 49.777 299.466 49.988 300.231L89.945 300.231C88.595 299.600 87.463 298.813 86.484 297.924M118.983 297.924L117.428 297.924C115.659 298.813 113.746 299.587 111.706 300.231L118.983 300.231ZM158.007 297.924L122.457 297.924C122.631 298.707 122.864 299.466 123.079 300.231L160.578 300.231C159.611 299.594 158.765 298.804 158.007 297.924M174.168 300.231L211.627 300.231C211.668 300.079 211.748 299.942 211.789 299.786L211.789 300.231L277.372 300.231L276.104 297.924L176.740 297.924C175.984 298.804 175.135 299.594 174.168 300.231M335.126 300.231L370.694 300.231C370.909 299.466 371.148 298.713 371.316 297.924L337.654 297.924C336.936 298.797 336.077 299.556 335.126 300.231M324.195 297.924L290.346 297.924L290.346 300.231L324.195 300.231Z"
+            />
+            <path
+              class="line"
+              data-y="308.40"
+              d="M118.983 307.246L52.641 307.246C53.023 308.024 53.390 308.808 53.823 309.554L118.983 309.554ZM208.875 307.246L125.796 307.246C126.182 308.021 126.552 308.808 126.987 309.554L207.532 309.554C207.983 308.786 208.477 308.046 208.875 307.246M245.638 307.246L211.789 307.246L211.789 309.553L245.638 309.553ZM281.228 307.246L247.246 307.246L248.297 309.554L282.497 309.554ZM290.346 309.554L366.705 309.554C367.159 308.808 367.560 308.027 367.961 307.246L290.346 307.246ZM441.474 307.246L375.424 307.246L375.424 309.554L441.238 309.554C441.378 308.811 441.396 308.018 441.474 307.246"
+            />
+            <path
+              class="line"
+              data-y="317.72"
+              d="M118.983 316.566L58.950 316.566C59.678 317.369 60.459 318.127 61.255 318.874L118.983 318.874ZM202.422 316.566L132.150 316.566C132.874 317.362 133.630 318.130 134.413 318.874L200.180 318.874C200.964 318.134 201.698 317.359 202.422 316.566M245.638 316.566L211.789 316.566L211.789 318.873L245.638 318.873ZM286.350 316.566L251.497 316.566L252.551 318.874L287.619 318.874ZM290.346 318.874L358.632 318.874C359.512 318.140 360.352 317.369 361.157 316.566L290.346 316.566ZM438.707 316.566L375.424 316.566L375.424 318.874L437.285 318.874C437.805 318.130 438.277 317.362 438.707 316.566"
+            />
+            <path
+              class="line"
+              data-y="327.04"
+              d="M118.983 325.889L71.305 325.889C72.969 326.741 74.679 327.531 76.483 328.196L115.488 328.196C116.769 327.730 117.969 327.236 118.983 326.707ZM190.388 325.889L144.287 325.889C145.901 326.738 147.558 327.531 149.293 328.196L185.070 328.196C186.899 327.509 188.693 326.778 190.388 325.889M245.638 325.889L211.789 325.889L211.789 328.196L245.638 328.196ZM346.837 325.889L255.751 325.889L256.802 328.196L339.756 328.196C342.216 327.571 344.585 326.810 346.837 325.889M429.685 325.889L378.979 325.889C380.922 326.754 383.055 327.519 385.301 328.196L425.126 328.196C426.759 327.522 428.280 326.757 429.685 325.889"
+            />
+          </svg>
+        </h2>
+        <p class="about-copy">
+          Sometimes the racket itself becomes the voice. Vocal Cords is built for players who trust
+          their stroke enough to let it speak for itself.
+        </p>
+        <!-- What it is made of, as the product page lists it. -->
+        <div class="about-group">
+          <ul class="about-facts" aria-label="Facts">
+            <li class="about-value"><span>Material:</span> Polyester Monofilament</li>
+            <li class="about-value"><span>Gauge:</span> 1.25 mm</li>
+            <li class="about-value"><span>Coating:</span> Liquid Wax</li>
+            <li class="about-value"><span>Color:</span> Black</li>
+            <li class="about-value"><span>Reel:</span> 200m</li>
+            <li class="about-value"><span>Made in:</span> Austria by ISOSPEED</li>
+          </ul>
+        </div>
+        <div class="about-actions">
+          <button type="button" id="about-start">String your racket</button>
+          <a
+            id="about-shop"
+            href="https://temper.studio/products/vocal-cords-e-minor-strings-reel"
+            target="_blank"
+            rel="noopener"
+            >Shop the strings</a
+          >
+        </div>
+      </div>
+    </dialog>
     <script src="./graphs.js"></script>
     <script src="./cockpit.js"></script>
     <script src="./settings.js"></script>
     <script src="./app.js"></script>
+    <script src="./about.js"></script>
   </body>
 </html>

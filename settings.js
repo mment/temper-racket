@@ -15,6 +15,10 @@ const tune = (() => {
       open: true,
       rows: [
         { key: 'intro', label: 'Play on load', kind: 'toggle', value: true },
+        // Whether the page opens on the words about the string, racket low and
+        // panels away, and plays the intro when they are sent off. Read when
+        // the page loads.
+        { key: 'introCard', label: 'Open on the title', kind: 'toggle', value: true },
         { key: 'introTime', label: 'Duration', unit: 's', min: 0.3, max: 8, step: 0.1, value: 3 },
         { key: 'introHold', label: 'Delay', unit: 's', min: 0, max: 3, step: 0.05, value: 0.35 },
         // How far the racket has still to turn when it appears, in each axis,
@@ -62,6 +66,15 @@ const tune = (() => {
       open: true,
       rows: [
         { key: 'poseZoom', label: 'Zoom', min: 0.1, max: 3, step: 0.01, value: 1 },
+        // Used in its place on a screen under 700 wide.
+        {
+          key: 'phoneZoom',
+          label: 'Zoom on a phone',
+          min: 0.1,
+          max: 3,
+          step: 0.01,
+          value: 1.87,
+        },
         // In racket units: the head is a little over four across.
         { key: 'poseX', label: 'Shift X', min: -6, max: 6, step: 0.01, value: 0 },
         { key: 'poseY', label: 'Shift Y', min: -9, max: 9, step: 0.01, value: 0 },
@@ -335,7 +348,10 @@ const tune = (() => {
     clearTimeout(saving);
     saving = setTimeout(() => {
       try {
-        localStorage.setItem(STORE, JSON.stringify({ ...S, open }));
+        // Only what has been moved off its default is kept, so a default that
+        // changes later reaches everyone who had left it alone.
+        const moved = Object.entries(S).filter(([key, value]) => value !== defaults[key]);
+        localStorage.setItem(STORE, JSON.stringify({ ...Object.fromEntries(moved), open }));
       } catch (e) {
         // Nothing to do: the page works the same without it.
       }

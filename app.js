@@ -424,11 +424,23 @@ const rad = d => (d * Math.PI) / 180;
 // REST is the view the nine keys are laid out in: the bed square on, filling
 // the width.
 const REST = { zoom: 1, lookX: 0, lookY: 0, turn: 0, pitch: 0, roll: 0, panX: 0, panY: 0 };
+/** On a phone the racket is drawn narrow, since it is fitted to the screen's
+ *  width, so there the home pose has a zoom of its own, and the strings are
+ *  built against that zoom. */
+const PHONE = 700,
+  phone = () => width > 0 && width < PHONE,
+  closeUp = () => (phone() ? S.phoneZoom : 1),
+  // Half a string's thickness. It is the same number of pixels across on a
+  // phone as on a desk, so standing closer there does not fatten the strings.
+  cordRadius = () => 1.85 / (scale * closeUp());
+// Which of the two the view was last set up for, so a window that crosses from
+// one to the other (a phone turned on its side) can be carried across.
+let wasPhone = false;
 /** The pose the intro lands on and the wheel comes back to. It is REST until
  *  the settings say otherwise. */
 function home() {
   return {
-    zoom: S.poseZoom,
+    zoom: phone() ? S.phoneZoom : S.poseZoom,
     lookX: -S.poseX,
     lookY: -S.poseY,
     turn: rad(S.poseYaw),
@@ -444,18 +456,74 @@ function home() {
 const cam = home();
 // Where the wheel has asked the camera to be; the camera eases after it. `raw`
 // is the zoom before the detent that makes the home pose easy to find again.
-const goal = { ...home(), raw: S.poseZoom };
+const goal = { ...home(), raw: home().zoom };
 const ZOOM_IN = 2.6;
 // On arrival the racket is seen from further back and still turning, and comes
 // round into the home pose. Nothing waits on it: the strings play the whole way.
 // The panels do wait: the page starts with them hidden, and they fade in once
 // the racket is home, so it is seen first and on its own.
 let arrival = null;
+// The page opens on the words about the string, in the middle of it, with the
+// racket low: only the top of the head shows at the foot of the screen. That
+// is `hero`. When the words are sent away they go up and off the screen a
+// piece at a time, the way they came in, and after the last of them the
+// racket drops out of sight at the foot (`leaving`), which clears the page for
+// the racket to arrive the way it always has. The panels come in once it is
+// home. About, at the top, brings the words and the low racket back.
+let hero = S.introCard,
+  // On load the racket is not yet in sight: it comes up into its low place.
+  rising = hero ? { start: null } : null,
+  leaving = null;
+const PEEK = 0.16,
+  // The words leave in four steps of 140ms, each taking 700ms; the racket
+  // starts down as the last of them starts up. The same counts are in the
+  // stylesheet.
+  LEAVE = { wait: 4 * 140, drop: 480, all: 3 * 140 + 700 + 80 },
+  // The racket waits for the words, which come in four steps of 320ms.
+  RISE = { wait: 4 * 320 + 200, time: 1400 };
+/** The home pose, slid down until the top of the head is `PEEK` of the screen
+ *  up from its foot. */
+function heroPose() {
+  const h = home(),
+    top = cy - (RACKET.top - h.lookY) * scale * h.zoom;
+  return { ...h, panY: height ? (top - height * (1 - PEEK)) / height : 0 };
+}
 function arrive(next) {
   arrival = next;
-  document.body.classList.toggle('arriving', Boolean(next));
+  if (next) document.body.classList.add('arriving');
+  else settled();
 }
-arrive(S.intro && !reduced ? { start: null } : null);
+/** The racket is home and nothing is in front of it: the panels' cue. */
+function settled() {
+  if (arrival || hero || leaving) return;
+  document.body.classList.remove('arriving');
+}
+/** Back to the words: the panels go and the racket sinks to where it began. */
+function greet() {
+  if (hero || leaving || arrival) return;
+  hero = true;
+  pace = 3;
+  document.body.classList.add('arriving');
+  window.about?.open();
+}
+addEventListener('about:leave', () => {
+  if (!hero) return;
+  hero = false;
+  rising = null;
+  goHome();
+  if (S.intro && !reduced) {
+    // Down from wherever it has got to, which is short of its low place if
+    // the words are sent off while it is still coming up; never from higher
+    // than its low place.
+    leaving = { start: null, from: Math.min(cam.panY, heroPose().panY) };
+    window.about?.leave();
+  } else {
+    window.about?.close();
+    settled();
+  }
+});
+if (hero) document.body.classList.add('arriving');
+else arrive(S.intro && !reduced ? { start: null } : null);
 const EASE = {
   out: t => 1 - (1 - t) ** 3,
   inout: t => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2),
@@ -504,6 +572,38 @@ function track(zoom) {
   return { lookX, lookY };
 }
 function stepCamera(now, dt) {
+  if (leaving) {
+    // The words are on their way up, by the stylesheet's clock. The racket
+    // waits for the last of them to start, then drops off the foot of the
+    // screen, gathering speed.
+    leaving.start ??= now;
+    const since = now - leaving.start,
+      t = Math.min(1, Math.max(0, (since - LEAVE.wait) / LEAVE.drop));
+    Object.assign(cam, heroPose(), { panY: leaving.from - (PEEK + 0.12) * t * t * t });
+    if (since >= Math.max(LEAVE.all, LEAVE.wait + LEAVE.drop)) {
+      leaving = null;
+      window.about?.close();
+      arrive({ start: null });
+    }
+    return;
+  }
+  if (hero) {
+    // The low pose follows the window. On load the racket comes up into it
+    // from just below the screen, slowing as it gets there; coming back to it
+    // later, from About, the racket eases down.
+    const low = heroPose();
+    Object.assign(goal, low, { raw: low.zoom });
+    if (rising) {
+      rising.start ??= now;
+      const t = reduced
+          ? 1
+          : Math.min(1, Math.max(0, (now - rising.start - RISE.wait) / RISE.time)),
+        left = (1 - t) ** 3;
+      Object.assign(cam, low, { panY: low.panY - (PEEK + 0.12) * left });
+      if (t >= 1) rising = null;
+      return;
+    }
+  }
   if (arrival) {
     arrival.start ??= now;
     const h = home(),
@@ -544,7 +644,7 @@ function stepCamera(now, dt) {
 let pace = 9;
 /** Send the camera to the home pose, as the settings now have it. */
 function goHome() {
-  Object.assign(goal, home(), { raw: S.poseZoom });
+  Object.assign(goal, home(), { raw: home().zoom });
 }
 function project(x, y, z = 0, c = cam) {
   const view = scale * recoilZoom * c.zoom,
@@ -1915,7 +2015,7 @@ function renderFrame() {
   gl.uniform1f(frameLoc.swell, Math.min(1, S.wear * 0.35));
   // A sleeve is a little over twice as thick as the string through it, however
   // thick that is being drawn from here.
-  gl.uniform1f(frameLoc.bore, 2.3 * Math.max(1.85 / scale, 0.55 / (scale * cam.zoom)));
+  gl.uniform1f(frameLoc.bore, 2.3 * Math.max(cordRadius(), 0.55 / (scale * cam.zoom)));
   gl.uniform2f(frameLoc.size, width, height);
   gl.uniform3f(
     frameLoc.view,
@@ -2265,9 +2365,15 @@ function unproject(px, py, c = cam) {
     far = n => Math.max(-40, Math.min(40, n));
   return [far(c.lookX + t * u * ct - depth * st), far(c.lookY + t * v * cp + pz * sp)];
 }
-const ballPx = () => (width < 700 ? 100 : 125) * S.ballSize;
+// The ball is sized against the racket, not the screen: 0.295 of a racket unit,
+// which is what it was on a window 1700 wide, where it looked right. So on a
+// phone, where the racket is drawn small, the ball is small with it. This is
+// its size at a zoom of 1: wherever it is drawn or met, the view's zoom is
+// multiplied on, so it must not be counted here as well.
+const ballPx = () => 0.295 * scale * S.ballSize;
 function edgeOffset(px, py, angle) {
-  const margin = ballPx() * 1.7,
+  // Far enough off the screen that a ball drawn close up is out of sight too.
+  const margin = ballPx() * 1.7 * Math.max(1, cam.zoom),
     dx = Math.cos(angle),
     dy = Math.sin(angle),
     distances = [];
@@ -2738,6 +2844,14 @@ function resize() {
   scale = (width * HEAD_FILL) / (2 * (HEAD.a + HEAD.band));
   cx = width / 2;
   cy = height / 2;
+  // Whatever the view is doing, it is doing it that much closer or further.
+  if (phone() !== wasPhone) {
+    const by = wasPhone ? S.poseZoom / S.phoneZoom : S.phoneZoom / S.poseZoom;
+    wasPhone = phone();
+    cam.zoom *= by;
+    goal.zoom *= by;
+    goal.raw *= by;
+  }
   layoutBand();
   strings.length = 0;
   for (const vertical of [true, false]) {
@@ -2763,7 +2877,7 @@ function resize() {
   gl.viewport(0, 0, canvas.width, canvas.height);
   sizeLens();
   const data = [],
-    radius = 1.85 / scale;
+    radius = cordRadius();
   for (const s of strings) {
     s.first = data.length / 9;
     const segments = Math.ceil(((s.length * 2) / s.crossing.tightest) * 8);
@@ -2870,7 +2984,7 @@ function frame(now) {
     gl.uniform2f(loc.pool, S.lightX * (1.5 / 0.45), S.lightY * (1.7 / 0.65));
     // A crossing's shadow reaches a little over two string-widths, counting the
     // width the string is actually drawn at from this far back.
-    gl.uniform2f(loc.contact, S.contact, 2.4 * Math.max(1.85 / scale, 0.55 / (scale * cam.zoom)));
+    gl.uniform2f(loc.contact, S.contact, 2.4 * Math.max(cordRadius(), 0.55 / (scale * cam.zoom)));
     gl.uniform2f(loc.size, width, height);
     gl.uniform3f(
       loc.view,
@@ -2883,7 +2997,7 @@ function frame(now) {
       cam.lookX,
       cam.lookY,
       cam.zoom,
-      Math.max(0, 0.55 / (scale * cam.zoom) - 1.85 / scale),
+      Math.max(0, 0.55 / (scale * cam.zoom) - cordRadius()),
     );
     // Exaggerated visual response: loose strings flex farther and ring longer.
     const tightness = Math.max(0, Math.min(1, (tension - 16) / 16));
@@ -3000,7 +3114,8 @@ canvas.addEventListener(
     const h = home();
     if (arrival) {
       // Caught mid-turn: finish by the short way round rather than unwinding.
-      arrive(null);
+      // The wheel has the racket now, so nothing is cued until it lets go.
+      arrival = null;
       const near = (a, b) => b + Math.atan2(Math.sin(a - b), Math.cos(a - b));
       cam.turn = near(cam.turn, h.turn);
       cam.roll = near(cam.roll, h.roll);
@@ -3059,9 +3174,7 @@ function wheeled() {
     cam.turn = h.turn + Math.atan2(Math.sin(cam.turn - h.turn), Math.cos(cam.turn - h.turn));
     spun = 0;
     goHome();
-    panelsBack = setTimeout(() => {
-      if (!arrival) document.body.classList.remove('arriving');
-    }, 500);
+    panelsBack = setTimeout(settled, 500);
   }, 700);
 }
 for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture'])
@@ -3419,14 +3532,74 @@ $('#eraser').onclick = () => {
   eraser = !eraser;
   $('#eraser').setAttribute('aria-pressed', String(eraser));
 };
-$('#ink-color').oninput = () => {
+// The brush and the ink are each chosen from a few, drawn as circles: the one
+// in use solid, the rest dotted. What is chosen is kept in a hidden field, which
+// is where the painting reads it from.
+function pick(group, chosen) {
+  for (const c of group.querySelectorAll('.choice')) {
+    c.setAttribute('aria-checked', String(c === chosen));
+    // One stop for the Tab key in each group; the arrows move within it.
+    c.setAttribute('tabindex', c === chosen ? '0' : '-1');
+  }
+}
+function setBrush(ring) {
+  pick($('#brush-sizes'), ring);
+  $('#brush-size').value = ring.dataset.size;
+  $('#brush-value').value = ring.dataset.size + ' px';
+  updateCursorSize();
+}
+function setInk(swatch) {
+  pick($('#ink-colours'), swatch);
+  $('#ink-color').value = swatch.dataset.ink;
+  $('#ink-value').value = swatch.dataset.name;
+  // The ring in use on the brush card is drawn in the ink it will paint.
+  $('#tool-brush').style.setProperty('--ink-now', swatch.dataset.ink);
   eraser = false;
   $('#eraser').setAttribute('aria-pressed', 'false');
-};
-$('#brush-size').oninput = e => {
-  $('#brush-value').value = e.target.value + ' px';
-  updateCursorSize();
-};
+}
+// The rings of the brush lie one inside the other, so a click is read by how
+// far it is from the middle: it takes the smallest ring it falls inside.
+$('#brush-sizes').addEventListener('click', e => {
+  const svg = e.currentTarget,
+    box = svg.getBoundingClientRect(),
+    unit = 210 / Math.min(box.width, box.height),
+    far =
+      Math.hypot(e.clientX - box.left - box.width / 2, e.clientY - box.top - box.height / 2) * unit,
+    rings = [...svg.querySelectorAll('.choice')].sort(
+      (a, b) => a.r.baseVal.value - b.r.baseVal.value,
+    );
+  // Half way to the next ring out still counts as this one.
+  const ring =
+    rings.find((r, i) => {
+      const next = rings[i + 1];
+      return far <= (next ? (r.r.baseVal.value + next.r.baseVal.value) / 2 : Infinity);
+    }) ?? rings.at(-1);
+  setBrush(ring);
+  ring.focus({ preventScroll: true });
+});
+$('#ink-colours').addEventListener('click', e => {
+  const swatch = e.target.closest('.choice');
+  if (swatch) setInk(swatch);
+});
+for (const [group, set] of [
+  ['#brush-sizes', setBrush],
+  ['#ink-colours', setInk],
+])
+  $(group).addEventListener('keydown', e => {
+    const all = [...e.currentTarget.querySelectorAll('.choice')],
+      at = all.indexOf(document.activeElement),
+      step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (at < 0) return;
+    if (step) {
+      e.preventDefault();
+      const next = all[(at + step + all.length) % all.length];
+      set(next);
+      next.focus({ preventScroll: true });
+    } else if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault();
+      set(all[at]);
+    }
+  });
 $('#undo').onclick = () => {
   finishStroke();
   strokes.pop();
@@ -3454,6 +3627,8 @@ const playCursor = $('#play-cursor');
 function updateCursorSize() {
   playCursor.style.setProperty('--brush-size', $('#brush-size').value + 'px');
 }
+setBrush($('#brush-sizes [data-size="56"]'));
+setInk($('#ink-colours .choice'));
 function hideCursor() {
   playCursor.classList.remove('visible');
   resetCursorPress();
@@ -4030,6 +4205,12 @@ async function playOpera(strength, note, hitTime) {
 // The settings that need something done when they change, rather than being
 // read off the table each frame.
 tune.on(['poseZoom', 'poseX', 'poseY', 'poseYaw', 'posePitch', 'poseRoll'], goHome);
+// The strings are built as thick as the phone's zoom leaves them, so they are
+// built again when it changes.
+tune.on(['phoneZoom'], () => {
+  resize();
+  goHome();
+});
 tune.action('replay', () => {
   goHome();
   arrive({ start: null });
@@ -4078,7 +4259,7 @@ tune.action('capture', () => {
   // The angles are the pose's already; what the wheel has changed is how close
   // the view is and where it looks.
   const { zoom, lookX, lookY } = goal;
-  tune.set('poseZoom', zoom);
+  tune.set(phone() ? 'phoneZoom' : 'poseZoom', zoom);
   tune.set('poseX', -lookX);
   tune.set('poseY', -lookY);
 });

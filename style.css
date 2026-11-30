@@ -2553,16 +2553,25 @@ body[data-mode='stencil'] .dock .preset-preview {
    edge of the row it scrolls in.
    -------------------------------------------------------------------------- */
 @media (max-width: 980px) {
+  /* The row runs from one edge of the screen to the other, so a card is cut
+     by the screen and not by a box inside it. The cards still start and stop
+     10px in. They are narrow enough that the third shows when the page loads,
+     which says there is more along the row. */
   .dock {
-    left: 10px;
-    right: 10px;
+    left: 0;
+    right: 0;
     max-width: none;
+  }
+  .panel-tab {
+    right: 10px;
   }
   .dock-face {
     display: flex;
     flex-direction: row;
     align-items: stretch;
     gap: 8px;
+    padding: 0 10px;
+    scroll-padding-inline: 10px;
     overflow-x: auto;
     overflow-y: hidden;
     overscroll-behavior-x: contain;
@@ -2580,14 +2589,14 @@ body[data-mode='stencil'] .dock .preset-preview {
     display: contents;
   }
   .dock .lab-graph {
-    flex: 0 0 clamp(168px, 46vw, 230px);
+    flex: 0 0 clamp(150px, 42vw, 230px);
     scroll-snap-align: start;
   }
   .dock #graph-spin {
-    flex-basis: clamp(190px, 52vw, 250px);
+    flex-basis: clamp(170px, 47vw, 250px);
   }
   .dock #graph-wear {
-    flex-basis: clamp(180px, 48vw, 220px);
+    flex-basis: clamp(150px, 42vw, 220px);
   }
   /* The same card as on a wide screen: heading on one line, caption kept. */
   .dock .graph-head {
@@ -2635,4 +2644,434 @@ body[data-mode='stencil'] .dock .preset-preview {
   .dock-face {
     transition: none;
   }
+}
+
+/* ---------------------------------------------------------------------------
+   What the page opens on: the name of the string, a line about it, what it is
+   made of and the two ways on, in the middle of the page, with the racket only
+   just in sight at the foot of it.
+   -------------------------------------------------------------------------- */
+.top-controls .actions {
+  gap: 6px;
+}
+.top-controls .actions #about-open {
+  width: auto;
+  height: 38px;
+  padding: 0 12px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  background: var(--panel);
+  -webkit-backdrop-filter: var(--glass);
+  backdrop-filter: var(--glass);
+}
+.top-controls .actions #about-open:hover {
+  color: var(--ink);
+}
+/* It is set in the shop's own typeface, at the shop's sizes. */
+@font-face {
+  font-family: 'TMSurt';
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url('./fonts/TMSurt/TMSurt%20Normal%20Regular/TMSurt-Normal-Regular.woff2') format('woff2');
+}
+/* It is not a card. It fills the screen and has no ground of its own, so the
+   words stand on the page itself, in the middle of it, clear of the foot of
+   the screen where the top of the racket shows. Being a dialog still does its
+   work: the racket and the keys behind it are out of reach while it is up. */
+#about {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 24px 24px 18dvh;
+  overflow-y: auto;
+  color: #fff;
+  background: transparent;
+  border: 0;
+}
+#about[open] {
+  display: grid;
+  place-items: center;
+}
+/* They come in one after another with a pause between: the name, the line
+   about it, the ID and the facts together, then the buttons. The racket
+   follows the buttons; its wait is set in app.js to the same count. */
+#about .about-body > * {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 0.6s cubic-bezier(1, 0, 0, 1),
+    transform 0.6s cubic-bezier(1, 0, 0, 1);
+  transition-delay: calc(var(--step, 0) * 320ms);
+}
+#about.in .about-body > * {
+  opacity: 1;
+  transform: none;
+}
+#about .about-copy {
+  --step: 1;
+}
+#about .about-group {
+  --step: 2;
+}
+#about .about-actions {
+  --step: 3;
+}
+/* They go the way they came, a piece at a time, but all the way: up and off
+   the top of the screen, and without fading. The racket's wait in app.js is
+   counted from these. */
+#about.out {
+  overflow: hidden;
+}
+#about.out .about-body > * {
+  opacity: 1;
+  transform: translateY(-100dvh);
+  transition: transform 0.7s cubic-bezier(1, 0, 0, 1);
+  transition-delay: calc(var(--step, 0) * 140ms);
+}
+#about::backdrop {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* The page's rules that everything is monospaced and in capitals stop here.
+   The type is the shop's, in the case it was written. */
+html body #about,
+html body #about * {
+  font-family: 'TMSurt', ui-sans-serif, system-ui, sans-serif !important;
+  font-weight: 400;
+  text-transform: none !important;
+}
+/* The mark and a line about it are centred. The facts under them are
+   a small table, two to a row, set from the left and ruled between the rows.
+   The two ways on are as wide as the table. */
+.about-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(480px, 100%);
+  text-align: center;
+}
+/* The name is the string's own mark, drawn in lines like strings. */
+html body #about h2 {
+  margin: 0 0 28px;
+  font-size: 0;
+  line-height: 0;
+}
+#about-logo {
+  display: block;
+  width: min(270px, 70vw);
+  height: auto;
+  overflow: visible;
+  color: #fff;
+  /* A finger drawn across it plucks the lines; it does not scroll the page. */
+  touch-action: none;
+}
+/* The line about it runs the width of the facts under it, set flush to both
+   edges as the product page sets its text. */
+#about .about-copy {
+  width: 100%;
+  margin: 0 0 36px;
+  text-align: justify;
+  font-size: 16px;
+  line-height: 1.5;
+  letter-spacing: normal;
+  color: #ffffffd9;
+}
+.about-group {
+  margin-bottom: 24px;
+}
+#about .about-label {
+  margin: 0 0 6px;
+  font-size: 14px;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+  color: #8d9299;
+}
+#about .about-value {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  letter-spacing: normal;
+}
+.about-group {
+  width: 100%;
+}
+.about-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  text-align: left;
+  list-style: none;
+}
+/* A rule over every row and one under the last, white at one tenth. The two
+   columns have no gap between them, so each rule runs the whole width. What
+   each fact is called is grey; what it is, white. */
+#about .about-facts li {
+  padding: 9px 12px 9px 0;
+  border-top: 1px solid #ffffff1a;
+}
+#about .about-facts li:nth-last-child(-n + 2) {
+  border-bottom: 1px solid #ffffff1a;
+}
+#about .about-facts li span {
+  color: #8d9299;
+}
+.about-actions {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  padding-top: 20px;
+}
+html body #about .about-actions > * {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: 56px;
+  padding: 8px 12px;
+  font-size: 10px;
+  line-height: 1;
+  letter-spacing: 1px;
+  text-decoration: none;
+  text-transform: uppercase !important;
+  white-space: nowrap;
+  border: 0;
+  border-radius: 2px;
+  cursor: pointer;
+  transition:
+    background-color 0.18s,
+    color 0.18s;
+}
+#about-start {
+  color: #111;
+  background: #fff;
+}
+#about-shop {
+  color: #fff;
+  background: #ffffff1f;
+}
+/* No ring is drawn round the button that has the focus. It is shown by the
+   button's fill instead, the same change the pointer makes. */
+#about,
+#about :focus,
+#about :focus-visible {
+  outline: none;
+}
+/* Under the pointer the first button turns the yellow of the Temper tag. */
+#about-start:focus-visible {
+  background: #d4d7da;
+}
+#about-start:hover {
+  background: #f6e21a;
+}
+#about-shop:hover,
+#about-shop:focus-visible {
+  background: #ffffff38;
+}
+@media (max-width: 520px) {
+  html body #about .about-actions > * {
+    height: 52px;
+    padding: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #about .about-body > *,
+  html body #about .about-actions > * {
+    transition: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   The stencil's tools as three cards in the places of the play cards: the
+   stencils to stamp, with what to do about a mark; the brush; the ink. The bar
+   they used to share is only their frame now and draws nothing of its own.
+   The brush and the ink are chosen from circles: dotted for what is not in
+   use, solid for what is.
+   -------------------------------------------------------------------------- */
+body[data-mode='stencil'] .dock footer {
+  display: block;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.dock #stencil-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 1.25fr) minmax(0, 0.95fr);
+  gap: 8px;
+  align-items: stretch;
+  width: 100%;
+  height: 100%;
+}
+.dock #stencil-tools[hidden] {
+  display: none;
+}
+.tool-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 10px 12px 9px;
+  color: #fff;
+  background: var(--panel);
+  border: 1px solid #ffffff18;
+  border-radius: 2px;
+  -webkit-backdrop-filter: var(--glass);
+  backdrop-filter: var(--glass);
+}
+.tool-card .graph-head {
+  flex: none;
+  align-items: center;
+}
+/* Eraser, Undo and Clear sit in the stencils card's heading, small, like the
+   Restring button on the wear card. */
+.tool-actions {
+  display: flex;
+  gap: 6px;
+  margin: -3px 0;
+}
+.dock #stencil-tools .tool-actions button {
+  padding: 3px 7px;
+  font-size: 10px;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+}
+.dock #stencil-tools .tool-actions button:hover:not(:disabled) {
+  border-color: #ffffff59;
+  background: #ffffff0f;
+}
+.dock #stencil-tools .tool-actions button[aria-pressed='true'] {
+  color: #0c0f13;
+  background: #e5e8eb;
+  border-color: #e5e8eb;
+}
+.dock #stencil-tools .tool-actions button:disabled {
+  opacity: 0.4;
+}
+/* The stencils fill the rest of their card. */
+.tool-card #stencil-presets {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  margin-top: 9px;
+}
+.tool-card .preset-panel {
+  flex: 1;
+  gap: 8px;
+  padding: 0;
+  border-top: 0;
+}
+.dock #stencil-tools .preset-panel button {
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 4px;
+}
+/* The circles. */
+#brush-sizes,
+#ink-colours {
+  flex: 1 1 0;
+  width: 100%;
+  height: 0;
+  min-height: 0;
+  margin-top: 8px;
+  overflow: visible;
+}
+#brush-sizes .choice,
+#ink-colours .ring {
+  fill: none;
+  stroke: #ffffffb3;
+  stroke-width: 1.6;
+  stroke-dasharray: 0.1 4;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+#brush-sizes,
+#ink-colours .choice {
+  cursor: pointer;
+}
+/* The whole of a ring's inside answers the pointer, not only its line. */
+#brush-sizes .choice {
+  pointer-events: all;
+  transition: stroke 0.15s;
+}
+#brush-sizes .choice[aria-checked='true'] {
+  stroke: #fff;
+  stroke-dasharray: none;
+  stroke-width: 1.4;
+  /* A wash of the ink it will paint with, so the size reads as an area. */
+  fill: color-mix(in srgb, var(--ink-now, #fff) 16%, transparent);
+}
+/* Each ink is a ring in its own colour; the one in use is solid and filled. */
+#ink-colours .ring {
+  stroke: var(--c);
+  pointer-events: all;
+}
+#ink-colours .fill {
+  fill: var(--c);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+#ink-colours .choice[aria-checked='true'] .ring {
+  stroke-dasharray: none;
+  stroke-width: 1.4;
+}
+#ink-colours .choice[aria-checked='true'] .fill {
+  opacity: 1;
+}
+#ink-colours .choice:hover .fill {
+  opacity: 0.35;
+}
+#ink-colours .choice[aria-checked='true']:hover .fill {
+  opacity: 1;
+}
+#brush-sizes .choice:focus,
+#ink-colours .choice:focus {
+  outline: none;
+}
+#brush-sizes .choice:focus-visible,
+#ink-colours .choice:focus-visible .ring {
+  stroke-width: 2.4;
+}
+/* On a narrow screen the cards join the one sideways-scrolling row. */
+@media (max-width: 980px) {
+  body[data-mode='stencil'] .dock footer,
+  .dock #stencil-tools:not([hidden]) {
+    display: contents;
+  }
+  .dock #tool-stencils {
+    flex: 0 0 min(560px, 150vw);
+  }
+  .dock #tool-brush {
+    flex: 0 0 clamp(170px, 47vw, 250px);
+  }
+  .dock #tool-ink {
+    flex: 0 0 clamp(150px, 40vw, 190px);
+  }
+  /* As tall as the play cards are there, so the circles have room. */
+  .tool-card {
+    min-height: 190px;
+    scroll-snap-align: start;
+    padding: 8px 8px 7px;
+  }
+}
+
+/* The title is a modal layer, and nothing behind one can be used. Settings
+   left open would sit there dead, unable even to be closed, so they are put
+   away while the title is up and come back as they were after it. */
+body:has(#about[open]) #tune,
+body:has(#about[open]) #tune-toggle {
+  display: none;
 }

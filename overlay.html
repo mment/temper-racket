@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <title>Vocal Cords: the title on its own</title>
+    <link rel="icon" href="./favicon.svg" />
+    <link rel="stylesheet" href="./style.css" />
+    <style>
+      /* A page for looking at the card about the string without the instrument
+         behind it or anything to wait for: it is up from the start, it does not
+         ease in, and it does not close. */
+      body {
+        background: #1b1e22;
+      }
+      #about .about-body > * {
+        transition: none !important;
+      }
+      #about::backdrop {
+        background: transparent;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+      }
+    </style>
+  </head>
+  <body>
+    <script>
+      // The card is not written out a second time here. It is lifted from the
+      // main page as that page now has it, so the two cannot drift apart.
+      (async () => {
+        const page = await (await fetch('./index.html', { cache: 'no-store' })).text(),
+          card = new DOMParser().parseFromString(page, 'text/html').getElementById('about');
+        document.body.append(document.importNode(card, true));
+        const shown = document.getElementById('about');
+        shown.classList.add('in');
+        shown.showModal();
+        shown.addEventListener('cancel', e => e.preventDefault());
+      })();
+    </script>
+  </body>
+</html>

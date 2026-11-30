@@ -1,3 +1,10 @@
 .DS_Store
 *.log
 __pycache__/
+
+# The font folder holds licensed files: desktop fonts, every weight, an invoice
+# and a licence. Only the one web font the page loads is kept in the
+# repository, so only that one goes out when the page is published.
+fonts/**
+!fonts/**/
+!fonts/TMSurt/TMSurt Normal Regular/TMSurt-Normal-Regular.woff2
