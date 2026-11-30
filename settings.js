@@ -210,8 +210,8 @@ const tune = (() => {
     {
       name: 'Feel',
       rows: [
-        { key: 'hitStrength', label: 'Hit strength', min: 0.2, max: 2, step: 0.05, value: 0.7 },
-        { key: 'recoil', label: 'Recoil', min: 0, max: 4, step: 0.05, value: 1 },
+        { key: 'hitStrength', label: 'Hit strength', min: 0.2, max: 2, step: 0.05, value: 0.2 },
+        { key: 'recoil', label: 'Recoil', min: 0, max: 4, step: 0.05, value: 0.45 },
         {
           key: 'recoilHz',
           label: 'Recoil speed',

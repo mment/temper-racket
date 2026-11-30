@@ -25,10 +25,6 @@
     <!-- What is always to hand, whether or not the panel is showing: the mode,
          the mute, and (added by settings.js) the settings button beside them. -->
     <div class="top-controls">
-      <div class="mode-switch" role="group" aria-label="Experience mode">
-        <button id="mode-sound" aria-pressed="true">Sound</button
-        ><button id="mode-stencil" aria-pressed="false">Stencil</button>
-      </div>
       <div class="actions">
         <button id="sound" role="switch" aria-checked="true" aria-label="Sound" title="Mute sound">
           <svg
@@ -50,31 +46,16 @@
       </div>
     </div>
     <section class="dock" aria-label="Controls and test data">
-      <!-- The tab rides above the dock's top edge, so it is still there to pull
-           the dock back up by when the dock has slid off the screen. -->
-      <button
-        type="button"
-        class="panel-tab"
-        id="panel-tab"
-        aria-controls="panel-face"
-        aria-expanded="true"
-        title="Hide the panel (P)"
-      >
-        <svg
-          viewBox="0 0 12 8"
-          width="10"
-          height="7"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.6"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="m1 1.5 5 5 5-5" />
-        </svg>
-        Panel
-      </button>
+      <!-- The switch rides above the dock's top edge, so it is still there to
+           bring a panel up with when the dock has slid off the screen. One of
+           its two can be lit, or neither. -->
+      <div class="panel-tab" role="group" aria-label="Panel">
+        <button type="button" id="mode-sound" aria-pressed="true" aria-controls="panel-face">
+          Play</button
+        ><button type="button" id="mode-stencil" aria-pressed="false" aria-controls="panel-face">
+          Stencil
+        </button>
+      </div>
       <span id="hint" role="status"></span>
       <div class="dock-face" id="panel-face">
         <div class="lab-graphs" role="group" aria-label="Manufacturer test data">

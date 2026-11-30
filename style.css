@@ -835,7 +835,6 @@ canvas:focus-visible {
 body[data-mode='stencil'] footer > .control,
 body[data-mode='stencil'] footer > .actions,
 body[data-mode='stencil'] .keyboard-setting,
-body[data-mode='stencil'] .lab-graphs,
 body[data-mode='stencil'] #keymap {
   display: none;
 }
@@ -1787,12 +1786,6 @@ html body * {
   cursor: crosshair;
 }
 /* Stencil mode stands the charts down, and this one with them. */
-body[data-mode='stencil'] .dock-face {
-  grid-template-columns: minmax(0, 1fr);
-}
-body[data-mode='stencil'] #graph-spin {
-  display: none;
-}
 body[data-mode='stencil'] .dock footer {
   max-width: none;
 }
@@ -2036,9 +2029,6 @@ html body *:not(input[type='text']):not(textarea) {
 .wear-foot button:hover {
   border-color: #ffffff59;
   background: #ffffff0f;
-}
-body[data-mode='stencil'] #graph-wear {
-  display: none;
 }
 .top-controls {
   gap: 6px;
@@ -2408,5 +2398,241 @@ body:not([data-mode='stencil']) .dock footer {
   .dock #graph-spin svg,
   .dock #graph-wear svg {
     height: 110px;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Changing mode changes the panels and nothing else. The ones being left drop
+   away below the screen, the others come up from there, the same way they all
+   arrive when the page loads. The stencil's bar has the panel to itself, so it
+   is narrower and comes up first, with the tab behind it.
+   -------------------------------------------------------------------------- */
+body.swapping .dock .lab-graph,
+body.swapping .dock footer,
+body.swapping .panel-tab {
+  transform: translateY(320px);
+  opacity: 0;
+  transition-duration: 0.25s;
+  transition-delay: 0s;
+}
+body.swapping .dock * {
+  pointer-events: none !important;
+}
+body[data-mode='stencil'] .dock footer {
+  --order: 0;
+}
+body[data-mode='stencil'] .panel-tab {
+  --order: 1;
+}
+
+/* ---------------------------------------------------------------------------
+   The switch above the panel. Where the tab said Panel there are two buttons,
+   Play and Stencil: the lit one is the panel that is up, and with neither lit
+   there is none. It stays where it is while the panels change places under
+   it, and it is the only thing left of the panel when the panel is away.
+   -------------------------------------------------------------------------- */
+.panel-tab {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+}
+.panel-tab button {
+  padding: 5px 11px;
+  font-size: 10.5px;
+  color: var(--muted);
+  border-radius: 2px;
+}
+.panel-tab button:hover {
+  color: var(--ink);
+}
+.panel-tab button[aria-pressed='true'] {
+  color: #111519;
+  background: #e5e8eb;
+}
+body.swapping .panel-tab {
+  transform: none;
+  opacity: 1;
+}
+body.swapping .dock .panel-tab,
+body.swapping .dock .panel-tab * {
+  pointer-events: auto !important;
+}
+/* Only the mute button is left at the top right, beside the settings. */
+.top-controls {
+  right: 60px;
+}
+
+/* ---------------------------------------------------------------------------
+   One curve for the panels' comings and goings: cubic-bezier(1, 0, 0, 1), a
+   hard ease in and out. It holds, snaps across and settles, the same whether a
+   card is arriving, leaving, or the whole panel is being put away. The slide
+   out is given longer than it had, since on this curve nothing is seen to
+   move for the first third of it.
+   -------------------------------------------------------------------------- */
+.dock {
+  transition:
+    transform 0.7s cubic-bezier(1, 0, 0, 1),
+    opacity 0.7s cubic-bezier(1, 0, 0, 1);
+}
+.dock .lab-graph,
+.dock footer,
+.panel-tab {
+  transition:
+    transform 0.8s cubic-bezier(1, 0, 0, 1),
+    opacity 0.8s cubic-bezier(1, 0, 0, 1);
+  transition-delay: calc(var(--order, 0) * 90ms);
+}
+body.arriving .dock .lab-graph,
+body.arriving .dock footer,
+body.arriving .panel-tab,
+body.swapping .dock .lab-graph,
+body.swapping .dock footer {
+  transition-duration: 0.45s;
+  transition-delay: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dock,
+  .dock .lab-graph,
+  .dock footer,
+  .panel-tab {
+    transition: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   One panel, the same size in both modes. It runs the full width of the
+   screen, and in stencil mode the play cards are not taken away: they stay
+   where they are, unseen, and the stencil's tools are laid over the same
+   box. So the panel never changes size and the switch above it never moves.
+   The six cards share the width between them, and a plot stops growing at a
+   height that keeps the panel low on a very wide screen.
+   -------------------------------------------------------------------------- */
+.dock {
+  max-width: none;
+}
+.dock-face {
+  position: relative;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 1.25fr) minmax(0, 0.95fr);
+}
+.dock .lab-graphs .lab-graph svg {
+  max-height: 190px;
+}
+body[data-mode='stencil'] .dock .lab-graph {
+  visibility: hidden;
+}
+body[data-mode='stencil'] .dock footer {
+  position: absolute;
+  inset: 0;
+  align-content: center;
+  padding: 16px 20px;
+}
+/* With room to spare, the stencil's samples are drawn larger. */
+body[data-mode='stencil'] .dock .preset-preview {
+  height: 64px;
+}
+/* Where the cards stack in rows there is no one box to share: there the play
+   cards do go, and the tools stand in their own bar. */
+@media (max-width: 980px) {
+  body[data-mode='stencil'] .dock .lab-graph {
+    display: none;
+  }
+  body[data-mode='stencil'] .dock footer {
+    position: static;
+    padding: 10px 12px;
+  }
+  body[data-mode='stencil'] .dock .preset-preview {
+    height: 44px;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Narrow screens: one row, as on a wide one, and scrolled sideways. The cards
+   are not stacked, which hid the racket; they keep to a single row about half
+   a screen wide each, and the row is swiped along. The row comes and goes as
+   one piece here, since a card sliding up on its own would be cut off by the
+   edge of the row it scrolls in.
+   -------------------------------------------------------------------------- */
+@media (max-width: 980px) {
+  .dock {
+    left: 10px;
+    right: 10px;
+    max-width: none;
+  }
+  .dock-face {
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 8px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    transition:
+      transform 0.8s cubic-bezier(1, 0, 0, 1),
+      opacity 0.8s cubic-bezier(1, 0, 0, 1);
+  }
+  .dock-face::-webkit-scrollbar {
+    display: none;
+  }
+  .dock .lab-graphs {
+    display: contents;
+  }
+  .dock .lab-graph {
+    flex: 0 0 clamp(168px, 46vw, 230px);
+    scroll-snap-align: start;
+  }
+  .dock #graph-spin {
+    flex-basis: clamp(190px, 52vw, 250px);
+  }
+  .dock #graph-wear {
+    flex-basis: clamp(180px, 48vw, 220px);
+  }
+  /* The same card as on a wide screen: heading on one line, caption kept. */
+  .dock .graph-head {
+    flex-direction: row;
+    font-size: 11px;
+  }
+  .dock .lab-graphs .graph-note {
+    display: block;
+  }
+  /* A sideways swipe over a chart moves the row; a tap still reads it. */
+  .dock .lab-graphs .lab-graph svg {
+    touch-action: pan-x;
+  }
+  /* The two tall cards take the row's height, as they do beside the charts. */
+  .dock #graph-spin svg,
+  .dock #graph-wear svg {
+    flex: 1 1 0;
+    height: 0;
+    min-height: 0;
+  }
+  body.arriving .dock-face,
+  body.swapping .dock-face {
+    transform: translateY(360px);
+    opacity: 0;
+    transition-duration: 0.45s;
+  }
+  body.arriving .dock .lab-graph,
+  body.arriving .dock footer,
+  body.swapping .dock .lab-graph,
+  body.swapping .dock footer {
+    transform: none;
+    opacity: 1;
+  }
+  /* The stencil's bar is the whole row when it is up: every play card is out
+     of the row, the two tall ones by name, since they set their own display. */
+  body[data-mode='stencil'] .dock #graph-spin,
+  body[data-mode='stencil'] .dock #graph-wear {
+    display: none;
+  }
+  body[data-mode='stencil'] .dock footer {
+    flex: 1 0 100%;
+  }
+}
+@media (max-width: 980px) and (prefers-reduced-motion: reduce) {
+  .dock-face {
+    transition: none;
   }
 }

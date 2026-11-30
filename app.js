@@ -312,14 +312,7 @@ async function pluck(s, strength = 0.55, note = null, sour = 0) {
   try {
     const vowels = selected === 'ensemble' ? ['ah', 'oh'] : [selected];
     const samples = await Promise.all(vowels.map(v => getSample(v + '-' + nearest[0])));
-    if (
-      voice !== selected ||
-      mode === 'stencil' ||
-      muted ||
-      document.hidden ||
-      performance.now() - now > 1500
-    )
-      return;
+    if (voice !== selected || muted || document.hidden || performance.now() - now > 1500) return;
     samples.forEach((buffer, i) => {
       const source = audio.createBufferSource(),
         gain = audio.createGain(),
@@ -583,7 +576,7 @@ function light(l) {
   gl.uniform1f(l.shine, S.reflect);
 }
 addEventListener('pointermove', e => {
-  if (mode === 'stencil' || reduced || e.pointerType === 'touch') return;
+  if (reduced || e.pointerType === 'touch') return;
   pointX = e.clientX / width - 0.5;
   pointY = e.clientY / height - 0.5;
 });
@@ -1277,7 +1270,7 @@ void main(){
   float trim=1.-smoothstep(.012,.022,abs(world.y-(${(GRIP.wrap[1] - 0.02).toFixed(3)})));
   g=mix(g,g*.3+accent,trim*.9);
   // The top of the collar sits in the shadow of the legs coming down into it.
-  g*=1.-contact*.55*smoothstep(-5.24,-5.17,world.y);
+  g*=1.-contact*.25*smoothstep(-5.24,-5.17,world.y);
   gl_FragColor=vec4(film(g*gloss.y),clamp(.5+eye.z/16.,0.,1.));return;
  }
  // Around the hoop the lay-up and the wear are measured by angle. Down a leg
@@ -1454,8 +1447,8 @@ void main(){
  float shut=mix(
   .3*(1.-smoothstep(-1.,-.55,cs.x)),
   max(max((1.-smoothstep(0.,.22,(kin.y-4.)*2.3))*.2,
-   (1.-smoothstep(0.,.24,abs(world.x)-.1))*(1.-smoothstep(-.5,.4,cs.x))*.7),
-   (1.-smoothstep(-5.18,-4.95,world.y))*.6),leg);
+   (1.-smoothstep(0.,.24,abs(world.x)-.1))*(1.-smoothstep(-.5,.4,cs.x))*.3),
+   (1.-smoothstep(-5.18,-4.95,world.y))*.2),leg);
  color*=1.-contact*shut;
  gl_FragColor=vec4(film(color*gloss.y),clamp(.5+eye.z/16.,0.,1.));
 }`;
@@ -3006,23 +2999,34 @@ canvas.addEventListener(
       Object.assign(goal, h, { zoom: cam.zoom, lookX: cam.lookX, lookY: cam.lookY, raw: cam.zoom });
     }
     const step = (e.deltaMode === 1 ? 16 : 1) * e.deltaY * (e.ctrlKey ? 0.012 : 0.0018);
-    // The wheel is a turntable. Whichever way it goes the view pulls back until
-    // the whole racket is in it, with room to spare because it is about to
-    // lean; and the racket turns with the wheel, one way for
-    // each direction and for as long as the wheel keeps going, nodding and
-    // rolling a little as it does so that every side of it comes round.
-    spun += step * 2.4;
-    // The panels are out of the way by now, so the racket has the whole height
-    // of the screen and sits in the middle of it.
-    const back = Math.min(h.zoom, (height * 0.8) / ((RACKET.top - RACKET.butt) * scale));
+    // The wheel scrubs the racket's entrance, backwards. `spun` is how far it
+    // has been wound, from 0 at the home pose: the racket turns once round,
+    // pitches and rolls as the intro has it, and draws back until the whole
+    // of it is in view, all in step with the wheel,
+    // so a little scrolling moves it a little and stopping part-way holds it
+    // part-way. Winding the other way turns it the other way round. Past the
+    // full wind it is as far back as it goes and only keeps turning.
+    spun = Math.max(-2, Math.min(2, spun + step * 0.25));
+    const far = Math.abs(spun),
+      way = Math.sign(spun),
+      part = Math.min(1, far),
+      eased = part * part * (3 - 2 * part),
+      // The panels are out of the way by then, so the racket has the whole
+      // height of the screen and ends up in the middle of it.
+      back = Math.min(h.zoom, (height * 0.8) / ((RACKET.top - RACKET.butt) * scale)),
+      zoom = h.zoom * (back / h.zoom) ** eased,
+      middle = (RACKET.top + RACKET.butt) / 2;
     Object.assign(goal, {
-      zoom: back,
-      raw: back,
-      lookX: 0,
-      lookY: (RACKET.top + RACKET.butt) / 2,
-      turn: h.turn + spun,
-      pitch: h.pitch + 0.32 * Math.sin(spun * 0.6),
-      roll: h.roll + 0.4 * Math.sin(spun * 0.45),
+      zoom,
+      raw: zoom,
+      // The point looked at travels in a straight line across the screen.
+      lookX: (h.lookX * h.zoom * (1 - eased)) / zoom,
+      lookY: (h.lookY * h.zoom * (1 - eased) + middle * back * eased) / zoom,
+      // One whole turn to the full wind, so it is face on again when it gets
+      // there, tipped and rolled as the intro starts it.
+      turn: h.turn + way * 2 * Math.PI * far,
+      pitch: h.pitch + way * rad(S.introPitch) * part,
+      roll: h.roll + way * rad(S.introRoll) * part,
     });
     wheeled();
   },
@@ -3030,8 +3034,8 @@ canvas.addEventListener(
 );
 // While the wheel is turning the panels get out of the way, and the racket is
 // only on loan: a moment after the wheel stops it drifts back to the home pose,
-// and the panels come back in behind it. `spun` is how far the wheel has turned
-// it since it was last home.
+// and the panels come back in behind it. `spun` is how far the wheel has wound
+// it since it was last home: 1 is the whole of the intro's turn.
 let wheelRest = 0,
   panelsBack = 0,
   spun = 0;
@@ -3194,7 +3198,6 @@ function releaseKeys() {
   for (const key of heldKeys) releaseKey(key);
 }
 addEventListener('keydown', e => {
-  if (mode === 'stencil') return;
   if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing || tune.typing()) return;
   // The space bar is the hit that cannot miss. Left alone while a button or a
   // switch has the focus, where it already means press this.
@@ -3345,38 +3348,65 @@ function redrawInk() {
   inkDirty = true;
   updateUndo();
 }
+// Stencil mode changes two things and nothing else: a drag on the strings
+// paints instead of playing, and the stencil's tools take the place of the
+// sound panels. The racket still follows the pointer, the keys and the space
+// bar still play, balls in flight carry on, and the wheel still turns it.
+let panelSwap = 0;
 function setMode(next) {
   finishStroke();
   down = false;
   prev = null;
   mode = next;
-  releaseKeys();
-  balls.length = 0;
-  document.body.dataset.mode = mode;
-  $('#mode-sound').setAttribute('aria-pressed', String(mode === 'sound'));
-  $('#mode-stencil').setAttribute('aria-pressed', String(mode === 'stencil'));
-  $('#stencil-tools').hidden = mode !== 'stencil';
-  if (mode === 'stencil') {
-    targetX = targetY = pointX = pointY = 0;
-    tiltX = tiltY = aimX = aimY = swayX = swayY = driftX = driftY = 0;
-    recoil.x = recoil.y = recoil.z = recoil.vx = recoil.vy = recoil.vz = 0;
-    recoilZoom = 1;
-    if (audio)
-      for (const v of activeVoices) {
-        v.gain.gain.cancelScheduledValues(audio.currentTime);
-        v.gain.gain.setTargetAtTime(0, audio.currentTime, 0.015);
-      }
-  }
+  markSwitch();
   canvas.setAttribute(
     'aria-label',
     mode === 'stencil'
-      ? 'Draw on the tennis strings. Drag to paint.'
+      ? 'Draw on the tennis strings. Drag to paint. The keys still play: Q W E A S D Y X C.'
       : 'Interactive tennis strings. Ascending notes: Q W E A S D Y X C. Z also works in place of Y.',
   );
-  resize();
+  // The panels change places. Those of the mode being left drop away; the page
+  // is switched over while nothing of them shows; and the other mode's come up.
+  document.body.classList.add('swapping');
+  clearTimeout(panelSwap);
+  panelSwap = setTimeout(
+    () => {
+      document.body.dataset.mode = mode;
+      $('#stencil-tools').hidden = mode !== 'stencil';
+      layoutBand();
+      // Two frames, so the incoming panels are laid out below the screen
+      // before they are let go.
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => document.body.classList.remove('swapping')),
+      );
+    },
+    // As long as the panels take to drop away.
+    reduced ? 0 : 460,
+  );
 }
-$('#mode-sound').onclick = () => setMode('sound');
-$('#mode-stencil').onclick = () => setMode('stencil');
+// The switch above the panel: Play and Stencil. Pressing one brings its panel
+// up; pressing the one that is lit puts the panel away, and then neither is
+// lit. Stencilling only lasts as long as its panel is up: with no panel, or
+// with Play's, a drag on the strings plays.
+function markSwitch() {
+  for (const [id, which, name] of [
+    ['#mode-sound', 'sound', 'play'],
+    ['#mode-stencil', 'stencil', 'stencil'],
+  ]) {
+    const lit = S.panel && mode === which;
+    $(id).setAttribute('aria-pressed', String(lit));
+    $(id).title = (lit ? 'Hide' : 'Show') + ' the ' + name + ' panel';
+  }
+}
+for (const [id, which] of [
+  ['#mode-sound', 'sound'],
+  ['#mode-stencil', 'stencil'],
+])
+  $(id).onclick = () => {
+    if (S.panel && mode === which) return tune.set('panel', false);
+    if (mode !== which) setMode(which);
+    tune.set('panel', true);
+  };
 $('#eraser').onclick = () => {
   eraser = !eraser;
   $('#eraser').setAttribute('aria-pressed', String(eraser));
@@ -3793,7 +3823,6 @@ async function playGroan(strength, note, hitTime) {
   try {
     const buffer = await getSample('groan-' + index);
     if (
-      mode !== 'sound' ||
       voice !== 'groans' ||
       muted ||
       document.hidden ||
@@ -3909,7 +3938,6 @@ async function playOpera(strength, note, hitTime) {
     );
     if (
       generation !== operaGeneration ||
-      mode !== 'sound' ||
       voice !== 'opera' ||
       muted ||
       document.hidden ||
@@ -4096,24 +4124,21 @@ tune.on('drive', () => {
 tune.on('reverb', amount => {
   if (audio) hall().gain.setTargetAtTime(amount * 0.8, audio.currentTime, 0.05);
 });
-// The panel slides off the foot of the screen and leaves its tab behind. The
-// band the racket is played in grows to match, and the stowed panel is taken
-// out of the tab order along with it.
-const panelTab = $('#panel-tab');
+// The panel slides off the foot of the screen and leaves its switch behind.
+// The band the racket is played in grows to match, and the stowed panel is
+// taken out of the tab order along with it.
 tune.on(
   'panel',
   shown => {
-    // Both blocks go: the panel at the foot and the strip at the top.
-    for (const block of document.querySelectorAll('.dock'))
-      block.classList.toggle('stowed', !shown);
+    $('.dock').classList.toggle('stowed', !shown);
     $('#panel-face').inert = !shown;
-    panelTab.setAttribute('aria-expanded', String(shown));
-    panelTab.title = (shown ? 'Hide' : 'Show') + ' the panel (P)';
+    // Put away, the stencil is over: the strings are for playing again.
+    if (!shown && mode === 'stencil') setMode('sound');
+    markSwitch();
     layoutBand();
   },
   true,
 );
-panelTab.onclick = () => tune.set('panel', !S.panel);
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || tune.typing()) return;
   if (e.key.toLowerCase() === 'p') tune.set('panel', !S.panel);
