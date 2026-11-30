@@ -143,7 +143,7 @@ const tune = (() => {
       name: 'Racket',
       rows: [
         // Which coat the frame wears: the black lacquer with its pinstripes, or
-        // white paint covered in hazard tape, lettering and signs. What the
+        // white paint covered in tape, lettering, stickers and patterns. What the
         // white one carries is chosen on a page of its own, design.html.
         {
           key: 'livery',

@@ -173,18 +173,40 @@ const SKIN = (() => {
     },
   };
   const KINDS = { none: 'None', text: 'Text', sticker: 'Sticker', pattern: 'Pattern' };
-  // A pattern either runs for a length or is one sign of a size. Those in two
-  // colours say what the second one is; `colour` is always the first.
+  // A pattern runs for a length. A sticker is one thing: words on a label, or a
+  // picture of a size. Those in two colours say what each colour is for;
+  // `colour` is always the first of them and `ground` the second.
   const PATTERNS = {
-    waves: { name: 'Wavy tape', run: true, inks: ['Stripes', 'Tape'] },
-    stripes: { name: 'Striped tape', run: true, inks: ['Stripes', 'Tape'] },
-    zigzag: { name: 'Zigzag', run: true },
-    wave: { name: 'Wave', run: true },
-    teeth: { name: 'Teeth', run: true },
-    dot: { name: 'Dot' },
-    smiley: { name: 'Smiley', inks: ['Face', 'Disc'] },
-    sight: { name: 'Sight' },
+    waves: { name: 'Wavy tape', inks: ['Stripes', 'Tape'] },
+    stripes: { name: 'Striped tape', inks: ['Stripes', 'Tape'] },
+    checkers: { name: 'Checkers', inks: ['Squares', 'Ground'] },
+    zigzag: { name: 'Zigzag' },
+    wave: { name: 'Wave' },
+    teeth: { name: 'Teeth' },
+    chevrons: { name: 'Chevrons' },
+    diamonds: { name: 'Diamonds' },
+    dots: { name: 'Dots' },
+    dashes: { name: 'Dashes' },
+    crosses: { name: 'Crosses' },
+    bars: { name: 'Bars' },
+    strings: { name: 'Strings' },
   };
+  const STICKERS = {
+    label: { name: 'Label', words: true },
+    pill: { name: 'Pill', words: true },
+    smiley: { name: 'Smiley', inks: ['Face', 'Disc'] },
+    ball: { name: 'Ball', inks: ['Seam', 'Ball'] },
+    star: { name: 'Star' },
+    heart: { name: 'Heart' },
+    bolt: { name: 'Bolt' },
+    arrow: { name: 'Arrow' },
+    sight: { name: 'Sight' },
+    dot: { name: 'Dot' },
+    warning: { name: 'Warning', inks: ['Mark', 'Sign'] },
+    eye: { name: 'Eye', inks: ['Line', 'White'] },
+    flower: { name: 'Flower', inks: ['Centre', 'Petals'] },
+  };
+  // How long a pattern can be, and how big a picture.
   const RUN = [120, 2400],
     SIGN = [40, 116];
   // Every place holds every setting, so that changing what it is and back
@@ -195,10 +217,18 @@ const SKIN = (() => {
       colour: BLACK,
       ground: YELLOW,
       pattern: 'waves',
+      sticker: 'label',
       size: 480,
     },
     lettering = (text, colour) => ({ kind: 'text', text, colour }),
     sticker = (text, ground, colour = WHITE) => ({ kind: 'sticker', text, colour, ground }),
+    picture = (name, size, colour = BLACK, ground = YELLOW) => ({
+      kind: 'sticker',
+      sticker: name,
+      size,
+      colour,
+      ground,
+    }),
     pattern = (name, size, colour = BLACK, ground = YELLOW) => ({
       kind: 'pattern',
       pattern: name,
@@ -215,13 +245,13 @@ const SKIN = (() => {
   const STOCK = [
     ['face', lettering('TEMPER STRING WORKS · EVERY HIT IS THE NEXT NOTE', RED)],
     ['face', sticker('CAUTION', BLACK)],
-    ['face', pattern('sight', 112, RED)],
+    ['face', picture('sight', 112, RED)],
     ['face', pattern('waves', 420)],
-    ['face', pattern('smiley', 96)],
+    ['face', picture('smiley', 96)],
     ['face', sticker('TENSION', RED)],
     ['face', pattern('zigzag', 480, BLUE)],
     ['face', sticker('NO WRONG NOTES', BLACK)],
-    ['face', pattern('dot', 68, YELLOW)],
+    ['face', picture('dot', 68, YELLOW)],
     ['face', sticker('TOPSPIN', BLUE)],
     ['face', pattern('waves', 400)],
     ['face', lettering('HANDLE WITH SPIN', RED)],
@@ -245,6 +275,7 @@ const SKIN = (() => {
   const fit = (key, value, fallback) => {
     if (key === 'kind') return value in KINDS ? value : fallback;
     if (key === 'pattern') return value in PATTERNS ? value : fallback;
+    if (key === 'sticker') return value in STICKERS ? value : fallback;
     if (key === 'text') return typeof value === 'string' ? value.slice(0, 80) : fallback;
     if (key === 'size')
       return Number.isFinite(value) ? Math.min(RUN[1], Math.max(SIGN[0], value)) : fallback;
@@ -256,10 +287,16 @@ const SKIN = (() => {
     const design = fresh();
     try {
       const kept = JSON.parse(localStorage.getItem(STORE) || '{}');
-      for (const place of design)
-        for (const key of FIELDS)
-          if (kept?.[place.id] && key in kept[place.id])
-            place[key] = fit(key, kept[place.id][key], place[key]);
+      for (const place of design) {
+        const mine = kept?.[place.id];
+        if (!mine) continue;
+        for (const key of FIELDS) if (key in mine) place[key] = fit(key, mine[key], place[key]);
+        // The pictures used to be patterns. One kept from then is a sticker.
+        if (mine.pattern in STICKERS && !(mine.pattern in PATTERNS) && !('sticker' in mine)) {
+          place.kind = 'sticker';
+          place.sticker = mine.pattern;
+        }
+      }
     } catch {
       // Nothing kept, or nothing that can be read: the racket's own design.
     }
@@ -287,18 +324,24 @@ const SKIN = (() => {
       ruler.font = type(size);
       return ruler.measureText(text).width;
     },
+    // A sticker with words on it, and not a picture.
+    worded = place => place.kind === 'sticker' && STICKERS[place.sticker].words,
     sizeOf = place => {
-      const [least, most] = PATTERNS[place.pattern].run ? RUN : SIGN;
+      const [least, most] = place.kind === 'pattern' ? RUN : SIGN;
       return Math.min(most, Math.max(least, place.size));
     },
     // Words that are not there leave a place as empty as none does.
     shown = place =>
-      place.kind === 'pattern' || (place.kind !== 'none' && place.text.trim() !== ''),
+      place.kind === 'pattern' ||
+      (place.kind === 'sticker' && !worded(place)) ||
+      (place.kind !== 'none' && place.text.trim() !== ''),
+    // The room a label keeps round its words, both ends together.
+    padOf = (place, wall) => (wall ? 80 : place.sticker === 'pill' ? 96 : 70),
     lengthOf = (place, wall) =>
       place.kind === 'text'
         ? widthOf(place.text, wall ? 38 : 78)
-        : place.kind === 'sticker'
-          ? widthOf(place.text, wall ? 38 : 54) + (wall ? 80 : 70)
+        : worded(place)
+          ? widthOf(place.text, wall ? 38 : 54) + padOf(place, wall)
           : sizeOf(place);
   /** Where each place of a design falls on its strip, in the order of the
    *  design, and by how much each face is over-full, as a share of its room.
@@ -437,13 +480,120 @@ const SKIN = (() => {
       }
       c.stroke();
     };
-    // The signs are drawn for a size of their own and scaled to the one asked.
+    // Runs of one shape after another, each sized to the height they are given.
+    const within = (x0, x1, y0, y1, paint) => {
+      c.save();
+      c.beginPath();
+      c.rect(x0, y0, x1 - x0, y1 - y0);
+      c.clip();
+      paint();
+      c.restore();
+    };
+    const checkers = (x0, x1, y0, y1, colour, ground) =>
+      within(x0, x1, y0, y1, () => {
+        const rows = y1 - y0 > 70 ? 3 : 2,
+          cell = (y1 - y0) / rows;
+        c.fillStyle = ground;
+        c.fillRect(x0, y0, x1 - x0, y1 - y0);
+        c.fillStyle = colour;
+        for (let row = 0; row < rows; row++)
+          for (let x = x0 + (row % 2) * cell; x < x1; x += 2 * cell)
+            c.fillRect(x, y0 + row * cell, cell, cell);
+      });
+    const strings = (x0, x1, y0, y1, colour) =>
+      within(x0, x1, y0, y1, () => {
+        const h = y1 - y0,
+          pitch = h * 0.34;
+        c.strokeStyle = colour;
+        c.lineWidth = h * 0.055;
+        c.beginPath();
+        for (let x = x0 + pitch / 2; x < x1; x += pitch) {
+          c.moveTo(x, y0);
+          c.lineTo(x, y1);
+        }
+        for (let k = 0; k < 3; k++) {
+          c.moveTo(x0, y0 + (h * (k + 0.5)) / 3);
+          c.lineTo(x1, y0 + (h * (k + 0.5)) / 3);
+        }
+        c.stroke();
+      });
+    const chevrons = (x0, x1, y0, y1, colour) => {
+      const h = y1 - y0,
+        thick = h * 0.17,
+        deep = h * 0.42;
+      c.strokeStyle = colour;
+      c.lineWidth = thick;
+      c.lineJoin = 'miter';
+      c.lineCap = 'butt';
+      for (let x = x0 + thick / 2; x + deep + thick <= x1; x += h * 0.62) {
+        c.beginPath();
+        c.moveTo(x, y0 + thick * 0.4);
+        c.lineTo(x + deep, (y0 + y1) / 2);
+        c.lineTo(x, y1 - thick * 0.4);
+        c.stroke();
+      }
+    };
+    const diamonds = (x0, x1, y0, y1, colour) => {
+      const h = y1 - y0,
+        wide = h * 0.62;
+      c.fillStyle = colour;
+      for (let x = x0; x + wide <= x1; x += h * 0.78) {
+        c.beginPath();
+        c.moveTo(x, (y0 + y1) / 2);
+        c.lineTo(x + wide / 2, y0);
+        c.lineTo(x + wide, (y0 + y1) / 2);
+        c.lineTo(x + wide / 2, y1);
+        c.fill();
+      }
+    };
+    const dashes = (x0, x1, y0, y1, colour) => {
+      const h = y1 - y0,
+        thick = h * 0.26;
+      c.fillStyle = colour;
+      for (let x = x0; x + h * 0.95 <= x1; x += h * 1.45) {
+        c.beginPath();
+        c.roundRect(x, (y0 + y1 - thick) / 2, h * 0.95, thick, thick / 2);
+        c.fill();
+      }
+    };
+    const crosses = (x0, x1, y0, y1, colour) => {
+      const h = y1 - y0,
+        side = h * 0.56,
+        mid = (y0 + y1) / 2;
+      c.strokeStyle = colour;
+      c.lineWidth = h * 0.17;
+      c.lineCap = 'butt';
+      for (let x = x0 + h * 0.06; x + side <= x1; x += h * 0.95) {
+        c.beginPath();
+        c.moveTo(x, mid - side / 2);
+        c.lineTo(x + side, mid + side / 2);
+        c.moveTo(x + side, mid - side / 2);
+        c.lineTo(x, mid + side / 2);
+        c.stroke();
+      }
+    };
+    // Bars of several widths, as on a price label.
+    const bars = (x0, x1, y0, y1, colour) => {
+      const unit = (y1 - y0) * 0.085,
+        widths = [3, 1, 1, 2, 1, 3, 2, 1, 1, 2, 3, 1, 2, 2, 1, 3];
+      c.fillStyle = colour;
+      for (let x = x0, i = 0; x + widths[i % 16] * unit <= x1; i++) {
+        c.fillRect(x, y0, widths[i % 16] * unit, y1 - y0);
+        x += (widths[i % 16] + 0.6 + widths[(i + 5) % 16] * 0.8) * unit;
+      }
+    };
     const dot = (x, y, r, colour) => {
       c.fillStyle = colour;
       c.beginPath();
       c.arc(x, y, r, 0, Math.PI * 2);
       c.fill();
     };
+    const dots = (x0, x1, y0, y1, colour) => {
+      const r = (y1 - y0) * 0.27;
+      for (let x = x0 + r; x + r <= x1; x += r * 3.2) dot(x, (y0 + y1) / 2, r, colour);
+    };
+    const runs = { checkers, strings, chevrons, diamonds, dashes, crosses, bars, dots };
+    // The pictures. Each is drawn round a middle, to fit a circle of radius r.
     // Two eyes and a smile.
     const smiley = (x, y, r, colour, ground) => {
       const k = r / 48;
@@ -478,31 +628,137 @@ const SKIN = (() => {
       }
       c.stroke();
     };
-    const signs = { dot, smiley, sight };
+    // A tennis ball: the two seams curve in from either side.
+    const ball = (x, y, r, colour, ground) => {
+      dot(x, y, r, ground);
+      c.save();
+      c.beginPath();
+      c.arc(x, y, r, 0, Math.PI * 2);
+      c.clip();
+      c.strokeStyle = colour;
+      c.lineWidth = r * 0.14;
+      for (const side of [-1, 1]) {
+        c.beginPath();
+        c.arc(x + side * r * 1.22, y, r * 0.92, 0, Math.PI * 2);
+        c.stroke();
+      }
+      c.restore();
+    };
+    // A shape given as corners, in shares of r from the middle.
+    const shape = (x, y, r, colour, corners) => {
+      c.fillStyle = colour;
+      c.beginPath();
+      for (const [dx, dy] of corners) c.lineTo(x + dx * r, y + dy * r);
+      c.fill();
+    };
+    const star = (x, y, r, colour) =>
+      shape(
+        x,
+        y,
+        r,
+        colour,
+        Array.from({ length: 10 }, (_, i) => {
+          const turn = -Math.PI / 2 + (i * Math.PI) / 5,
+            reach = i % 2 ? 0.44 : 1;
+          return [Math.cos(turn) * reach, Math.sin(turn) * reach + 0.06];
+        }),
+      );
+    const bolt = (x, y, r, colour) =>
+      shape(x, y, r, colour, [
+        [0.3, -1],
+        [-0.55, 0.12],
+        [0, 0.12],
+        [-0.3, 1],
+        [0.55, -0.2],
+        [0.02, -0.2],
+      ]);
+    const arrow = (x, y, r, colour) =>
+      shape(x, y, r, colour, [
+        [-1, -0.26],
+        [0.12, -0.26],
+        [0.12, -0.74],
+        [1, 0],
+        [0.12, 0.74],
+        [0.12, 0.26],
+        [-1, 0.26],
+      ]);
+    const heart = (x, y, r, colour) => {
+      c.fillStyle = colour;
+      c.beginPath();
+      c.moveTo(x, y + r * 0.92);
+      c.bezierCurveTo(x - r * 1.55, y - r * 0.08, x - r * 0.8, y - r * 1.2, x, y - r * 0.42);
+      c.bezierCurveTo(x + r * 0.8, y - r * 1.2, x + r * 1.55, y - r * 0.08, x, y + r * 0.92);
+      c.fill();
+    };
+    // A warning sign: a triangle with its corners eased, and the mark on it.
+    const warning = (x, y, r, colour, ground) => {
+      c.fillStyle = c.strokeStyle = ground;
+      c.lineJoin = 'round';
+      c.lineWidth = r * 0.3;
+      c.beginPath();
+      c.moveTo(x, y - r * 0.72);
+      c.lineTo(x + r * 0.82, y + r * 0.66);
+      c.lineTo(x - r * 0.82, y + r * 0.66);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.fillStyle = colour;
+      c.fillRect(x - r * 0.09, y - r * 0.36, r * 0.18, r * 0.6);
+      dot(x, y + r * 0.5, r * 0.12, colour);
+    };
+    const eye = (x, y, r, colour, ground) => {
+      c.fillStyle = ground;
+      c.strokeStyle = colour;
+      c.lineWidth = r * 0.14;
+      c.lineJoin = 'round';
+      c.beginPath();
+      c.moveTo(x - r * 0.95, y);
+      c.quadraticCurveTo(x, y - r * 1.2, x + r * 0.95, y);
+      c.quadraticCurveTo(x, y + r * 1.2, x - r * 0.95, y);
+      c.fill();
+      c.stroke();
+      dot(x, y, r * 0.34, colour);
+    };
+    const flower = (x, y, r, colour, ground) => {
+      for (let i = 0; i < 6; i++)
+        dot(
+          x + Math.cos((i * Math.PI) / 3) * r * 0.58,
+          y + Math.sin((i * Math.PI) / 3) * r * 0.58,
+          r * 0.42,
+          ground,
+        );
+      dot(x, y, r * 0.32, colour);
+    };
+    const pictures = { dot, smiley, sight, ball, star, bolt, arrow, heart, warning, eye, flower };
     for (const { place, show, x0, x1, y0, y1 } of layout(design).boxes) {
       if (!show || LANES[place.lane].strip !== strip) continue;
       const wall = !LANES[place.lane].flow,
         mid = (y0 + y1) / 2,
-        { kind, text, colour, ground } = place;
+        { kind, text, colour, ground } = place,
+        // A tape fills the height it has; single shapes keep clear of its edges.
+        tape = wall ? [y0, y1] : [y0 + 14, y1 - 14],
+        loose = wall ? [y0 + 4, y1 - 2] : [y0 + 18, y1 - 18];
       if (kind === 'text') words(x0, text, colour, wall ? 38 : 78, mid);
-      else if (kind === 'sticker') {
+      else if (worded(place)) {
+        const round = place.sticker === 'pill',
+          top = wall ? y0 : y0 + 8,
+          tall = wall ? y1 - y0 : y1 - y0 - 16;
         c.fillStyle = ground;
-        if (wall) c.fillRect(x0, y0, x1 - x0, y1 - y0);
-        else {
-          c.beginPath();
-          c.roundRect(x0, y0 + 8, x1 - x0, y1 - y0 - 16, 14);
-          c.fill();
-        }
-        words(x0 + (wall ? 40 : 35), text, colour, wall ? 38 : 54, mid);
+        c.beginPath();
+        c.roundRect(x0, top, x1 - x0, tall, round ? tall / 2 : wall ? 0 : 14);
+        c.fill();
+        words(x0 + padOf(place, wall) / 2, text, colour, wall ? 38 : 54, mid);
+      } else if (kind === 'sticker') {
+        if (wall) {
+          // On a wall a picture is too small to stand alone: it is repeated.
+          const r = (y1 - y0 - 10) / 2;
+          for (let x = x0 + r; x + r <= x1; x += r * 4.8)
+            pictures[place.sticker](x, mid, r, colour, ground);
+        } else pictures[place.sticker]((x0 + x1) / 2, mid, (x1 - x0) / 2, colour, ground);
       } else if (place.pattern === 'waves' || place.pattern === 'stripes')
-        (place.pattern === 'waves' ? waves : stripes)(
-          x0,
-          x1,
-          wall ? y0 : y0 + 14,
-          wall ? y1 : y1 - 14,
-          colour,
-          ground,
-        );
+        (place.pattern === 'waves' ? waves : stripes)(x0, x1, ...tape, colour, ground);
+      else if (place.pattern === 'checkers' || place.pattern === 'strings')
+        runs[place.pattern](x0, x1, ...tape, colour, ground);
       else if (place.pattern === 'zigzag')
         wall
           ? line(x0, x1, mid, 16, 40, colour, 10, false)
@@ -511,14 +767,8 @@ const SKIN = (() => {
         wall
           ? line(x0, x1, mid, 20, 110, colour, 14, true)
           : line(x0, x1, mid, 30, 160, colour, 16, true);
-      else if (place.pattern === 'teeth')
-        teeth(x0, x1, wall ? y0 + 4 : y0 + 18, wall ? y1 - 2 : y1 - 18, colour);
-      else if (wall) {
-        // On a wall a sign is too small to stand alone: it is repeated.
-        const r = (y1 - y0 - 10) / 2;
-        for (let x = x0 + r; x + r <= x1; x += r * 4.8)
-          signs[place.pattern](x, mid, r, colour, ground);
-      } else signs[place.pattern]((x0 + x1) / 2, mid, (x1 - x0) / 2, colour, ground);
+      else if (place.pattern === 'teeth') teeth(x0, x1, ...loose, colour);
+      else runs[place.pattern](x0, x1, ...loose, colour);
     }
     return canvas;
   }
@@ -533,6 +783,7 @@ const SKIN = (() => {
     LANES,
     KINDS,
     PATTERNS,
+    STICKERS,
     RUN,
     SIGN,
     INKS: [RED, YELLOW, BLACK, GREEN, BLUE, VIOLET, WHITE, PAINT],

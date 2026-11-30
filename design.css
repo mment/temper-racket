@@ -318,8 +318,8 @@ main {
   text-transform: none;
 }
 .field.words {
-  flex: 1 1 220px;
-  min-width: 160px;
+  flex: 1 1 150px;
+  min-width: 120px;
 }
 .field.words input {
   width: 100%;

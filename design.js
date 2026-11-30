@@ -12,7 +12,7 @@
       return node;
     },
     TAU = Math.PI * 2,
-    { LONG, TALL, LANES, KINDS, PATTERNS, RUN, SIGN, LEG } = SKIN;
+    { LONG, TALL, LANES, KINDS, PATTERNS, STICKERS, RUN, SIGN, LEG } = SKIN;
   let design = SKIN.read(),
     plan = SKIN.layout(design),
     // The two strips at full size, for the small looks in the list, and the
@@ -430,23 +430,28 @@
     const row = rows.get(place.id),
       get = name => row.querySelector('.' + name),
       { kind } = place,
-      pattern = PATTERNS[place.pattern],
-      two = kind === 'sticker' || (kind === 'pattern' && pattern.inks),
-      sized = kind === 'pattern' && !!LANES[place.lane].flow,
-      [least, most] = pattern.run ? RUN : SIGN,
+      // What it is made of: the pattern, or the sticker, it is set to.
+      made = kind === 'pattern' ? PATTERNS[place.pattern] : STICKERS[place.sticker],
+      label = kind === 'sticker' && made.words,
+      sized = (kind === 'pattern' || (kind === 'sticker' && !label)) && !!LANES[place.lane].flow,
+      [least, most] = kind === 'pattern' ? RUN : SIGN,
       range = get('size').querySelector('input');
-    get('words').hidden = kind !== 'text' && kind !== 'sticker';
+    get('words').hidden = kind !== 'text' && !label;
     get('pattern').hidden = kind !== 'pattern';
+    get('sticker').hidden = kind !== 'sticker';
     get('colour').hidden = kind === 'none';
-    get('ground').hidden = !two;
+    get('ground').hidden = kind === 'none' || kind === 'text' || !(label || made.inks);
     get('size').hidden = !sized;
-    get('colour').firstChild.textContent =
-      kind === 'sticker' ? 'Text' : kind === 'pattern' && pattern.inks ? pattern.inks[0] : 'Colour';
-    get('ground').firstChild.textContent =
-      kind === 'sticker' ? 'Sticker' : (pattern.inks?.[1] ?? 'Second');
-    get('size').firstChild.textContent = pattern.run ? 'Length' : 'Size';
-    Object.assign(range, { min: least, max: most, step: pattern.run ? 20 : 2 });
+    get('colour').firstChild.textContent = label
+      ? 'Text'
+      : kind !== 'text' && made.inks
+        ? made.inks[0]
+        : 'Colour';
+    get('ground').firstChild.textContent = label ? 'Label' : (made.inks?.[1] ?? 'Second');
+    get('size').firstChild.textContent = kind === 'pattern' ? 'Length' : 'Size';
+    Object.assign(range, { min: least, max: most, step: kind === 'pattern' ? 20 : 2 });
     range.value = Math.min(most, Math.max(least, place.size));
+    get('sticker').querySelector('select').value = place.sticker;
     get('kind').querySelector('select').value = kind;
     get('pattern').querySelector('select').value = place.pattern;
     get('words').querySelector('input').value = place.text;
@@ -456,13 +461,16 @@
   function buildRow(place) {
     const change = (key, read) => event => {
         place[key] = read(event.target);
-        // A sign cannot be as long as a run, nor a run as short as a sign.
-        if (key === 'pattern') {
-          const [least, most] = PATTERNS[place.pattern].run ? RUN : SIGN;
+        // A picture cannot be as long as a pattern, nor a pattern as short as
+        // a picture.
+        const sized =
+          place.kind === 'pattern' || (place.kind === 'sticker' && !STICKERS[place.sticker].words);
+        if ((key === 'kind' || key === 'sticker') && sized) {
+          const [least, most] = place.kind === 'pattern' ? RUN : SIGN;
           if (place.size < least || place.size > most)
-            place.size = PATTERNS[place.pattern].run ? 480 : 96;
+            place.size = place.kind === 'pattern' ? 480 : 96;
         }
-        if (key === 'kind' || key === 'pattern') sync(place);
+        if (key === 'kind' || key === 'pattern' || key === 'sticker') sync(place);
         SKIN.write(design);
         later();
       },
@@ -500,6 +508,14 @@
             select(
               Object.entries(PATTERNS).map(([key, { name }]) => [key, name]),
               'pattern',
+            ),
+          ),
+          field(
+            'sticker',
+            'Sticker',
+            select(
+              Object.entries(STICKERS).map(([key, { name }]) => [key, name]),
+              'sticker',
             ),
           ),
           field(
@@ -583,7 +599,7 @@
 
   $('#copy').addEventListener('click', async () => {
     const text = JSON.stringify(
-      design.map(({ id, lane, kind, text, colour, ground, pattern, size }) => ({
+      design.map(({ id, lane, kind, text, colour, ground, pattern, sticker, size }) => ({
         id,
         lane,
         kind,
@@ -591,6 +607,7 @@
         colour,
         ground,
         pattern,
+        sticker,
         size,
       })),
       null,

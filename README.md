@@ -54,8 +54,8 @@ On the left it shows the racket from the front with the frame laid flat, so that
 
 - None: the place is left empty.
 - Text: lettering in one colour.
-- Sticker: words on a sticker, with a colour for the words and one for the sticker.
-- Pattern: wavy tape, striped tape, zigzag, wave, teeth, dot, smiley or sight, with its colour (two for the tapes and the smiley) and, on a face, its length or size.
+- Sticker: one thing by itself. Either words on a label (Label, or Pill with round ends), with a colour for the words and one for the label; or a picture: smiley, ball, star, heart, bolt, arrow, sight, dot, warning, eye or flower, with its colour (two where it has two) and, on a face, its size. On a wall a picture is repeated along the stretch.
+- Pattern: something that runs for a length: wavy tape, striped tape, checkers, zigzag, wave, teeth, chevrons, diamonds, dots, dashes, crosses, bars or strings, with its colour (two for the tapes and the checkers) and, on a face, its length.
 
 Every part is set by itself, so nothing is said twice: the legs have places of their own and no longer carry on what is on the hoop. The frame shader reads two strips, one for the hoop and one the two legs share.
 
