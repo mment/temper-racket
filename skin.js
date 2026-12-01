@@ -42,23 +42,55 @@ const THROAT_ROOT = Math.atan2(
   HEAD.a * (1 - (Math.abs(THROAT.from) / HEAD.b) ** HEAD.n) ** (1 / HEAD.n),
   -THROAT.from,
 );
-// Where a leg joins the hoop, for artwork that runs from one into the other
-// without a break: how far round the hoop from its foot the join is, as a share
-// of the whole way round, and how much of that share a leg covers for each unit
-// of its own measure, so the artwork keeps its scale across the join.
-const JOIN = (() => {
-  const at = -Math.PI / 2 + THROAT_ROOT,
-    hoop = t => {
-      const c = Math.cos(t),
-        s = Math.sin(t),
-        r = (Math.abs(c / HEAD.a) ** HEAD.n + Math.abs(s / HEAD.b) ** HEAD.n) ** (-1 / HEAD.n);
-      return [r * c, r * s];
-    },
-    p = hoop(at - 0.01),
-    q = hoop(at + 0.01),
-    perRadian = Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.02;
-  return { share: THROAT_ROOT / (2 * Math.PI), rate: LEG_RUN / (2 * Math.PI * perRadian) };
+/** Where on the hoop's centreline an angle falls, in the racket's own units. */
+const hoopPoint = t => {
+  const c = Math.cos(t),
+    s = Math.sin(t),
+    r = (Math.abs(c / HEAD.a) ** HEAD.n + Math.abs(s / HEAD.b) ** HEAD.n) ** (-1 / HEAD.n);
+  return [r * c, r * s];
+};
+/** Round the hoop by distance. The frame shader knows where it is on the hoop
+ *  by angle, as a share of a full turn from the foot, and the hoop is not a
+ *  circle: equal angles are longer steps at the tip and the foot than at the
+ *  sides. Artwork laid by angle would be stretched there. `to` turns a share
+ *  by angle into the share of the way round by distance, and `from` turns it
+ *  back. The difference between the two repeats every half turn and is the
+ *  same either way from the foot, so it is a short series of sines, `terms`,
+ *  which the shader works out the same way. `round` is the whole way round. */
+const ARC = (() => {
+  const steps = 4096,
+    way = [0];
+  let before = hoopPoint(-Math.PI / 2);
+  for (let i = 1; i <= steps; i++) {
+    const p = hoopPoint((i / steps) * 2 * Math.PI - Math.PI / 2);
+    way.push(way[i - 1] + Math.hypot(p[0] - before[0], p[1] - before[1]));
+    before = p;
+  }
+  const round = way[steps],
+    terms = [1, 2, 3, 4, 5].map(k => {
+      let sum = 0;
+      for (let i = 0; i < steps; i++)
+        sum += (way[i] / round - i / steps) * Math.sin((4 * Math.PI * k * i) / steps);
+      return (2 * sum) / steps;
+    }),
+    to = u => terms.reduce((sum, a, k) => sum + a * Math.sin(4 * Math.PI * (k + 1) * u), u),
+    slope = u =>
+      terms.reduce(
+        (sum, a, k) => sum + a * 4 * Math.PI * (k + 1) * Math.cos(4 * Math.PI * (k + 1) * u),
+        1,
+      ),
+    from = v => {
+      let u = v;
+      for (let i = 0; i < 8; i++) u -= (to(u) - v) / slope(u);
+      return u;
+    };
+  return { round, terms, to, from };
 })();
+// Where a leg joins the hoop: how far round the hoop from its foot the join is,
+// as a share of a full turn, and how much of the whole way round the hoop a leg
+// is as long as for each unit of its own measure, so that artwork is the same
+// size on a leg as on the hoop.
+const JOIN = { share: THROAT_ROOT / (2 * Math.PI), rate: LEG_RUN / ARC.round };
 /** The right-hand leg's centreline, as app.js builds the leg: out of the hoop
  *  the way the hoop is heading there, then a Hermite curve through the measured
  *  points. Each step says where it is, which way the leg is heading, how far
@@ -107,33 +139,37 @@ const LEG_LINE = (() => {
     }
   return line;
 })();
-/** Where on the hoop's centreline an angle falls, in the racket's own units. */
-const hoopPoint = t => {
-  const c = Math.cos(t),
-    s = Math.sin(t),
-    r = (Math.abs(c / HEAD.a) ** HEAD.n + Math.abs(s / HEAD.b) ** HEAD.n) ** (-1 / HEAD.n);
-  return [r * c, r * s];
-};
 /** The white finish's artwork, as one long strip that wraps the frame: its
  *  length runs round the hoop from the foot, and its height runs across the
  *  beam from the wall facing the strings (top), over the face, to the outside
- *  wall (bottom). It is drawn in a space where a unit is the same size both
- *  ways on the racket, whatever width the card can take. The two legs of the
- *  throat have a strip of their own, half as long, at the same scale: the left
- *  leg runs down it from its start, the right leg up it to its end.
+ *  wall (bottom). A unit of it is the same size on the racket along the frame
+ *  as across its face, everywhere on it, so that a circle drawn on it is a
+ *  circle on the racket: it is laid round the hoop by distance, and it is as
+ *  long as the hoop is, measured in face-widths. The walls are deeper than the
+ *  face is wide and have fewer rows, so what is on a wall is drawn squeezed
+ *  to come out right. The two legs of the throat have a strip of their own,
+ *  at the same scale: the left leg runs down it from its start, the right leg
+ *  up it to its end.
  *
  *  What goes on it is a design: a list of numbered places, each of which is
  *  left empty or carries lettering, a sticker with words on it, or a pattern.
  *  The design page changes the list and keeps it in this browser; the racket
  *  reads it from there. */
 const SKIN = (() => {
-  const LONG = 8784,
-    TALL = 256,
+  const TALL = 256,
+    // The face of the beam takes the middle half of the rows, and each wall a
+    // quarter. The strip is as long as makes a row as tall as a unit is long.
+    LONG = Math.round((ARC.round * TALL) / 2 / (2 * HEAD.band)),
+    // A wall has half the rows of the face for more than half its width: its
+    // rows are this much of a unit tall.
+    WALL = HEAD.band / HEAD.depth,
     // Across the beam: the inner wall, the face and the outer wall.
     FACE = [70, 186],
     // What is on a wall keeps this far clear of the foot of the hoop, either
     // side of it, where the legs join.
-    CLEAR = 300,
+    CLEAR = Math.round(LONG * 0.034),
+    // A spot on the hoop, by how far round it is from the foot.
+    round = share => Math.round(LONG * share),
     PAINT = '#f4f3ee',
     RED = '#d8232a',
     YELLOW = '#f7d117',
@@ -147,13 +183,15 @@ const SKIN = (() => {
   // own length, `length` how much one leg covers in all. The top of a leg lies
   // against the hoop and is left bare (`clear`), and its foot is in the grip.
   const PER = (JOIN.rate / LEG_RUN) * LONG,
+    LENGTH = LEG_LINE[LEG_LINE.length - 1].d * PER,
     LEG = {
-      long: LONG / 2,
+      // Long enough for the two of them, end to end.
+      long: Math.ceil(2 * LENGTH + 240),
       per: PER,
-      length: LEG_LINE[LEG_LINE.length - 1].d * PER,
+      length: LENGTH,
       bare: 0.028 * LONG,
-      clear: 0.028 * LONG + 60,
-      foot: 190,
+      clear: 0.028 * LONG + 76,
+      foot: 240,
     };
   // The runs a place can be on: which strip each is on and where across it.
   // On the face of the hoop and of each leg one thing follows another between
@@ -221,7 +259,9 @@ const SKIN = (() => {
   };
   // How long a pattern can be, and how big a picture.
   const RUN = [120, 2400],
-    SIGN = [40, 116];
+    SIGN = [40, 116],
+    // How much smaller or bigger than it comes a pattern can be made.
+    SCALE = [0.4, 1.3];
   // Every place holds every setting, so that changing what it is and back
   // again loses nothing.
   const BLANK = {
@@ -234,6 +274,8 @@ const SKIN = (() => {
       size: 480,
       // A sticker can be turned, a quarter turn at a time.
       turn: 0,
+      // A pattern can be made smaller or bigger than it comes.
+      scale: 1,
     },
     lettering = (text, colour) => ({ kind: 'text', text, colour }),
     sticker = (text, ground, colour = WHITE) => ({ kind: 'sticker', text, colour, ground }),
@@ -270,15 +312,19 @@ const SKIN = (() => {
     ['face', sticker('TOPSPIN', BLUE)],
     ['face', pattern('waves', 400)],
     ['face', lettering('HANDLE WITH SPIN', RED)],
-    ['outer', pattern('waves', 480), [CLEAR, 1700]],
-    ['outer', pattern('waves', 480), [2600, 3800]],
-    ['outer', pattern('wave', 480, VIOLET), [4300, 5600]],
-    ['outer', pattern('waves', 480), [6900, LONG - CLEAR]],
-    ['inner', {}, [CLEAR, 1700]],
-    ['inner', sticker('KEEP THE BALL IN PLAY · KEEP THE BALL IN PLAY', BLACK), [2000, 3500]],
-    ['inner', pattern('teeth', 480, GREEN), [4150, 5000]],
-    ['inner', pattern('teeth', 480, RED), [6300, 7100]],
-    ['inner', {}, [7400, LONG - CLEAR]],
+    ['outer', pattern('waves', 480), [CLEAR, round(0.194)]],
+    ['outer', pattern('waves', 480), [round(0.296), round(0.433)]],
+    ['outer', pattern('wave', 480, VIOLET), [round(0.49), round(0.638)]],
+    ['outer', pattern('waves', 480), [round(0.786), LONG - CLEAR]],
+    ['inner', {}, [CLEAR, round(0.194)]],
+    [
+      'inner',
+      sticker('KEEP THE BALL IN PLAY · KEEP THE BALL IN PLAY', BLACK),
+      [round(0.228), round(0.4)],
+    ],
+    ['inner', pattern('teeth', 480, GREEN), [round(0.472), round(0.569)]],
+    ['inner', pattern('teeth', 480, RED), [round(0.717), round(0.808)]],
+    ['inner', {}, [round(0.842), LONG - CLEAR]],
     ['left', lettering('VOCAL CORDS', RED)],
     ['left', {}],
     ['right', pattern('waves', 360)],
@@ -293,6 +339,8 @@ const SKIN = (() => {
     if (key === 'sticker') return value in STICKERS ? value : fallback;
     if (key === 'text') return typeof value === 'string' ? value.slice(0, 80) : fallback;
     if (key === 'own') return value === true;
+    if (key === 'scale')
+      return Number.isFinite(value) ? Math.min(SCALE[1], Math.max(SCALE[0], value)) : fallback;
     if (key === 'turn') return [0, 90, 180, 270].includes(value) ? value : fallback;
     if (key === 'size')
       return Number.isFinite(value) ? Math.min(RUN[1], Math.max(SIGN[0], value)) : fallback;
@@ -375,12 +423,14 @@ const SKIN = (() => {
       (place.kind === 'sticker' && !worded(place)) ||
       (place.kind !== 'none' && place.text.trim() !== ''),
     // The room a label keeps round its words, both ends together.
-    padOf = (place, wall) => (wall ? 80 : place.sticker === 'pill' ? 96 : 70),
+    padOf = (place, wall) => (wall ? 96 : place.sticker === 'pill' ? 96 : 70),
+    // How tall a run is in units: a wall's rows are less than a unit each.
+    tallOf = lane => (lane.y1 - lane.y0) / (lane.flow ? 1 : WALL),
     // A label as it is made, for a run `tall` across: how long and how thick
     // it is, and how much of the run's length it takes up. Turned on its side
     // it has to fit across the run, so it is made smaller (`k`) until it does.
     labelOf = (place, wall, tall) => {
-      const long = widthOf(place.text, wall ? 38 : 54) + padOf(place, wall),
+      const long = widthOf(place.text, 54) + padOf(place, wall),
         thick = wall ? tall : tall - 16,
         side = place.turn % 180 !== 0,
         k = side ? Math.min(1, thick / long) : 1;
@@ -388,9 +438,9 @@ const SKIN = (() => {
     },
     lengthOf = (place, wall) =>
       place.kind === 'text'
-        ? widthOf(place.text, wall ? 38 : 78)
+        ? widthOf(place.text, wall ? 54 : 78)
         : worded(place)
-          ? labelOf(place, wall, LANES[place.lane].y1 - LANES[place.lane].y0).along
+          ? labelOf(place, wall, tallOf(LANES[place.lane])).along
           : sizeOf(place);
   /** Where each place of a design falls on one side's strip, in the order of
    *  the design, and by how much each face of the frame is over-full, as a
@@ -480,7 +530,7 @@ const SKIN = (() => {
    *  A face is given on the front of the racket; the back carries the same. */
   function spot(lane, x) {
     if (LANES[lane].strip === 'hoop') {
-      const t = (x / LONG) * Math.PI * 2 - Math.PI / 2,
+      const t = ARC.from(x / LONG) * Math.PI * 2 - Math.PI / 2,
         p = hoopPoint(t),
         q = hoopPoint(t + 0.002),
         l = Math.hypot(q[0] - p[0], q[1] - p[1]),
@@ -867,10 +917,17 @@ const SKIN = (() => {
       const wall = !LANES[place.lane].flow,
         mid = (y0 + y1) / 2,
         { kind, text, colour, ground } = place,
+        // A pattern is as tall as it comes, times what it is scaled by, but no
+        // taller than the run it is on.
+        k = place.scale,
+        scaled = (a, b) => {
+          const half = Math.min((y1 - y0) / 2, ((b - a) / 2) * k);
+          return [mid - half, mid + half];
+        },
         // A tape fills the height it has; single shapes keep clear of its edges.
-        tape = wall ? [y0, y1] : [y0 + 14, y1 - 14],
-        loose = wall ? [y0 + 4, y1 - 2] : [y0 + 18, y1 - 18];
-      if (kind === 'text') words(x0, text, colour, wall ? 38 : 78, mid);
+        tape = wall ? scaled(y0, y1) : scaled(y0 + 14, y1 - 14),
+        loose = wall ? scaled(y0 + 4, y1 - 4) : scaled(y0 + 18, y1 - 18);
+      if (kind === 'text') words(x0, text, colour, wall ? 54 : 78, mid);
       else if (worded(place)) {
         // A label is drawn about its own middle, so that it can be turned.
         const { long, thick, k } = labelOf(place, wall, y1 - y0);
@@ -888,7 +945,7 @@ const SKIN = (() => {
           place.sticker === 'pill' ? thick / 2 : wall ? 0 : 14,
         );
         c.fill();
-        words(-long / 2 + padOf(place, wall) / 2, text, colour, wall ? 38 : 54, 0);
+        words(-long / 2 + padOf(place, wall) / 2, text, colour, 54, 0);
         c.restore();
       } else if (kind === 'sticker') {
         const stuck = (x, r) => {
@@ -909,25 +966,36 @@ const SKIN = (() => {
         runs[place.pattern](x0, x1, ...tape, colour, ground);
       else if (place.pattern === 'zigzag')
         wall
-          ? line(x0, x1, mid, 16, 40, colour, 10, false)
-          : line(x0, x1, mid, 30, 64, colour, 16, false);
+          ? line(x0, x1, mid, 22 * k, 56 * k, colour, 14 * k, false)
+          : line(x0, x1, mid, 30 * k, 64 * k, colour, 16 * k, false);
       else if (place.pattern === 'wave')
         wall
-          ? line(x0, x1, mid, 20, 110, colour, 14, true)
-          : line(x0, x1, mid, 30, 160, colour, 16, true);
+          ? line(x0, x1, mid, 24 * k, 130 * k, colour, 15 * k, true)
+          : line(x0, x1, mid, 30 * k, 160 * k, colour, 16 * k, true);
       else if (place.pattern === 'teeth') teeth(x0, x1, ...loose, colour);
       else runs[place.pattern](x0, x1, ...loose, colour);
     };
     for (const box of layout(book, side).boxes) {
       if (!box.show || LANES[box.lane].strip !== strip) continue;
-      paint(box);
+      c.save();
+      // A wall is drawn in units and squeezed into the rows it has, about the
+      // middle of them.
+      let drawn = box;
+      if (!LANES[box.lane].flow) {
+        const mid = (box.y0 + box.y1) / 2,
+          half = (box.y1 - box.y0) / 2 / WALL;
+        c.translate(0, mid);
+        c.scale(1, WALL);
+        c.translate(0, -mid);
+        drawn = { ...box, y0: mid - half, y1: mid + half };
+      }
+      paint(drawn);
       // What runs off the end of the hoop's strip comes round onto its start.
       if (strip === 'hoop' && box.x1 > long) {
-        c.save();
         c.translate(-long, 0);
-        paint(box);
-        c.restore();
+        paint(drawn);
       }
+      c.restore();
     }
     return canvas;
   }
@@ -945,6 +1013,8 @@ const SKIN = (() => {
     STICKERS,
     RUN,
     SIGN,
+    SCALE,
+    WALL,
     INKS: [RED, YELLOW, BLACK, GREEN, BLUE, VIOLET, WHITE, PAINT],
     fresh,
     read,

@@ -53,7 +53,9 @@
       k = strip.width / long,
       sy = Math.max(0, box.y0 - 6),
       sh = Math.min(TALL, box.y1 + 6) - sy,
-      scale = canvas.height / sh,
+      // A wall's rows are less than a unit tall; the look is drawn as the
+      // racket shows it, not as the strip holds it.
+      scale = (canvas.height / sh) * (LANES[box.lane].flow ? 1 : SKIN.WALL),
       sx = Math.max(0, box.x0 - 16),
       // As much of its length as the look has room for, from its start.
       reach = Math.min(canvas.width / scale, box.x1 - box.x0 + 32, long - sx);
@@ -200,6 +202,8 @@
     get('ground').hidden = kind === 'none' || kind === 'text' || !(label || made.inks);
     get('size').hidden = !sized;
     get('turn').hidden = kind !== 'sticker';
+    get('scale').hidden = kind !== 'pattern';
+    get('scale').querySelector('input').value = Math.round(place.scale * 100);
     get('turn').querySelector('button').textContent = place.turn + '°';
     get('colour').firstChild.textContent = label
       ? 'Text'
@@ -283,6 +287,20 @@
             'size',
             'Length',
             input({ type: 'range' }, 'size', target => Number(target.value)),
+          ),
+          field(
+            'scale',
+            'Size',
+            input(
+              {
+                type: 'range',
+                min: SKIN.SCALE[0] * 100,
+                max: SKIN.SCALE[1] * 100,
+                step: 5,
+              },
+              'scale',
+              target => Number(target.value) / 100,
+            ),
           ),
           field('turn', 'Turned', turner),
         ),
@@ -517,18 +535,21 @@
 
   $('#copy').addEventListener('click', async () => {
     const bare = places =>
-        places.map(({ id, lane, kind, text, colour, ground, pattern, sticker, size, turn }) => ({
-          id,
-          lane,
-          kind,
-          text,
-          colour,
-          ground,
-          pattern,
-          sticker,
-          size,
-          turn,
-        })),
+        places.map(
+          ({ id, lane, kind, text, colour, ground, pattern, sticker, size, turn, scale }) => ({
+            id,
+            lane,
+            kind,
+            text,
+            colour,
+            ground,
+            pattern,
+            sticker,
+            size,
+            turn,
+            scale,
+          }),
+        ),
       text = JSON.stringify(
         book.back.some(place => place.own)
           ? { front: bare(book.front), back: bare(book.back.filter(place => place.own)) }

@@ -1380,14 +1380,28 @@ void main(){
   // second time with the jump moved to the right-hand side, and each half of
   // the hoop takes the reading that is smooth there.
   float ringA=(atan(world.y,world.x)+1.5707963)*.15915494,ringB=(atan(-world.y,-world.x)+4.7123890)*.15915494;
+  // Those are shares of a full turn, and the hoop is not a circle: equal
+  // angles are longer steps at the tip and the foot than at the sides. The
+  // strip is laid by distance, so that nothing on it is stretched; this is the
+  // share of the way round by distance for a share by angle.
+  #define ROUND(u) (u${ARC.terms
+    .map(
+      (a, k) =>
+        `${a < 0 ? '-' : '+'}${Math.abs(a).toFixed(6)}*sin(${(4 * Math.PI * (k + 1)).toFixed(5)}*(u))`,
+    )
+    .join('')})
+  ringA=ROUND(ringA);ringB=ROUND(ringB);
   // The legs have artwork of their own, so that nothing on the hoop is said
-  // again on a leg. The two share one strip, half as long as the hoop's and at
+  // again on a leg. The two share one strip, shorter than the hoop's and at
   // the same scale: the left leg runs down it from its start, and the right
   // leg up it to its end, so that what is on them reads the way round that the
   // hoop reads.
   float down=(kin.y-4.)*${JOIN.rate.toFixed(4)};
-  float legway=mix(2.*down,1.-2.*down,step(0.,world.x));
-  float across=1.-atan(abs(cs.y),cs.x)*.31830989;
+  float legway=mix(${(SKIN.LONG / SKIN.LEG.long).toFixed(4)}*down,1.-${(SKIN.LONG / SKIN.LEG.long).toFixed(4)}*down,step(0.,world.x));
+  // Across the beam the strip is laid flat over the box it is: a quarter of
+  // its height down the inside wall, half across the face, a quarter down the
+  // outside wall, each at an even pace.
+  float across=.5+.25*cs.x+.25*sign(cs.x)*(1.-abs(cs.y));
   // A strip is a card of two halves: the front of the racket in the top half,
   // and the back in the bottom half, laid the other way up, so that the two
   // meet along the middle of the outside wall. Each half is read where it is
