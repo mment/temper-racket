@@ -189,12 +189,18 @@ main {
   border: 1px solid #f7d117;
   border-radius: 2px;
 }
+.group + .group {
+  margin-top: 30px;
+}
+#list {
+  margin-top: 14px;
+}
 .group h2 {
   position: sticky;
   top: 0;
   z-index: 2;
   margin: 0;
-  padding: 16px 0 8px;
+  padding: 16px 0 10px;
   background: var(--bg);
   border-bottom: 1px solid var(--line);
   font-size: 11px;
@@ -220,7 +226,7 @@ main {
 }
 .head {
   display: grid;
-  grid-template-columns: 22px minmax(0, 1fr) auto;
+  grid-template-columns: 22px minmax(0, 1fr);
   gap: 12px;
   align-items: center;
   width: 100%;
@@ -288,6 +294,7 @@ main {
 /* A look at what is on the front, and beside it one at what is on the back
    where that is something else. */
 .thumbs {
+  grid-area: 1 / 2;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
@@ -307,11 +314,16 @@ main {
 .place[data-shown='no'] .thumb {
   opacity: 0.4;
 }
+/* Empty is said in the middle of the look, over it. */
 .what {
+  grid-area: 1 / 2;
+  justify-self: center;
+  z-index: 1;
   color: var(--muted);
   font-size: 10px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+  pointer-events: none;
 }
 .what:empty {
   display: none;
@@ -377,14 +389,43 @@ main {
 .field.words input {
   width: 100%;
 }
+/* A dropdown draws its own chevron, inside its box, and takes no ring when it
+   is the one in use. */
+.field select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 26px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23111417' stroke-width='1.4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 9px center;
+}
+.field select:focus,
+.field select:focus-visible {
+  outline: none;
+}
+/* A colour is its swatch and nothing round it. */
 .field input[type='color'] {
+  appearance: none;
+  -webkit-appearance: none;
   width: 44px;
   height: 28px;
-  padding: 2px;
-  background: var(--panel);
+  padding: 0;
+  background: none;
   border: 1px solid var(--line);
   border-radius: 2px;
+  overflow: hidden;
   cursor: pointer;
+}
+.field input[type='color']::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.field input[type='color']::-webkit-color-swatch {
+  border: 0;
+  border-radius: 0;
+}
+.field input[type='color']::-moz-color-swatch {
+  border: 0;
+  border-radius: 0;
 }
 .field button {
   min-width: 52px;
@@ -399,11 +440,43 @@ main {
 .field button:hover {
   background: var(--tint);
 }
+/* A size is a bar the width of the sheet, filled as far as it is set, with
+   square ends and no handle on it. */
+.field.size,
+.field.scale {
+  flex-basis: 100%;
+}
 .field input[type='range'] {
-  width: 130px;
-  height: 28px;
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 20px;
   margin: 0;
-  accent-color: var(--ink);
+  background: linear-gradient(to right, var(--ink) var(--fill, 50%), var(--panel) var(--fill, 50%));
+  border: 1px solid var(--line);
+  border-radius: 0;
+  cursor: ew-resize;
+}
+.field input[type='range']::-webkit-slider-runnable-track {
+  height: 100%;
+  background: none;
+}
+.field input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 1px;
+  height: 100%;
+  background: none;
+  border: 0;
+}
+.field input[type='range']::-moz-range-track {
+  background: none;
+}
+.field input[type='range']::-moz-range-thumb {
+  width: 1px;
+  height: 100%;
+  background: none;
+  border: 0;
 }
 /* On a narrow screen the racket goes above the list and scrolls away with it. */
 @media (max-width: 860px) {

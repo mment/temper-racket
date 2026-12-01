@@ -186,6 +186,9 @@
   const field = (name, caption, control) =>
       el('label', { className: 'field ' + name }, el('span', { textContent: caption }), control),
     options = entries => entries.map(([value, text]) => el('option', { value, textContent: text }));
+  /** Fill a size's bar as far as it is set. */
+  const fill = bar =>
+    bar.style.setProperty('--fill', ((bar.value - bar.min) / (bar.max - bar.min)) * 100 + '%');
   function syncSet(set, place) {
     const get = name => set.querySelector('.field.' + name),
       { kind } = place,
@@ -214,6 +217,7 @@
     get('size').firstChild.textContent = kind === 'pattern' ? 'Length' : 'Size';
     Object.assign(range, { min: least, max: most, step: kind === 'pattern' ? 20 : 2 });
     range.value = Math.min(most, Math.max(least, place.size));
+    for (const bar of set.querySelectorAll('input[type=range]')) fill(bar);
     get('sticker').querySelector('select').value = place.sticker;
     get('kind').querySelector('select').value = kind;
     get('pattern').querySelector('select').value = place.pattern;
@@ -253,6 +257,7 @@
       input = (props, key, read = target => target.value) => {
         const node = el('input', props);
         node.addEventListener('input', change(key, read));
+        if (props.type === 'range') node.addEventListener('input', () => fill(node));
         return node;
       },
       select = (entries, key) => {
