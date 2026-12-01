@@ -406,7 +406,9 @@ const goal = { ...home(), raw: home().zoom };
    whether at the whole of it or the head; `show` turns the racket that way
    about its own middle and stands back far enough for all of it to be seen. */
 const SHOW = new URLSearchParams(location.search).has('show'),
-  showing = { turn: 0, pitch: 0, part: 'whole', set: false };
+  // `shift` is how far the view has been scrolled along the racket from where
+  // it would otherwise look, in the racket's own units.
+  showing = { turn: 0, pitch: 0, part: 'whole', focus: null, shift: 0, set: false };
 function show() {
   if (!width || !height) return;
   const low = showing.part === 'head' ? -HEAD.b - HEAD.band : RACKET.butt,
@@ -428,17 +430,29 @@ function show() {
         wide = Math.max(wide, Math.abs(x * ct + z2 * st) * near);
         tall = Math.max(tall, Math.abs(y2) * near);
       }
-  const zoom = 0.88 * Math.min(width / (2 * wide * scale), height / (2 * tall * scale)),
-    pose = {
-      zoom,
-      lookX: 0,
-      lookY: mid,
-      turn: showing.turn,
-      pitch: showing.pitch,
-      roll: 0,
-      panX: 0,
-      panY: 0,
-    };
+  // Or it is asked to look at one spot: that spot in the middle of the view,
+  // and `span` of the racket's units across the shorter way of it.
+  const spot = showing.focus,
+    zoom = spot
+      ? Math.min(width, height) / (spot.span * scale)
+      : 0.88 * Math.min(width / (2 * wide * scale), height / (2 * tall * scale)),
+    // Scrolled along its length, but never off either end of it.
+    from = spot ? spot.y : mid,
+    lookY = Math.min(
+      Math.max(from, RACKET.top - 1.4),
+      Math.max(RACKET.butt + 1.2, from + showing.shift),
+    );
+  showing.shift = lookY - from;
+  const pose = {
+    zoom,
+    lookX: spot ? spot.x : 0,
+    lookY,
+    turn: showing.turn,
+    pitch: showing.pitch,
+    roll: 0,
+    panX: 0,
+    panY: 0,
+  };
   Object.assign(goal, pose, { raw: zoom });
   // The first time there is nowhere to come from.
   if (!showing.set) Object.assign(cam, pose);
@@ -454,8 +468,83 @@ if (SHOW) {
     if (Number.isFinite(asked.pitch))
       showing.pitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, asked.pitch));
     if (asked.part === 'whole' || asked.part === 'head') showing.part = asked.part;
+    const spot = asked.focus,
+      next =
+        spot && [spot.x, spot.y, spot.span].every(Number.isFinite) && spot.span > 0
+          ? { x: spot.x, y: spot.y, span: spot.span }
+          : null;
+    // A spot that is asked for is put in the middle of the view. When it is
+    // let go of, the view stays at the height it has got to.
+    if (next) {
+      if (next.x !== showing.focus?.x || next.y !== showing.focus?.y) showing.shift = 0;
+    } else if (showing.focus) {
+      const low = showing.part === 'head' ? -HEAD.b - HEAD.band : RACKET.butt;
+      showing.shift = goal.lookY - (low + RACKET.top) / 2;
+    }
+    showing.focus = next;
     show();
   });
+  // Scrolled over, the view moves down the racket or back up it, by as far on
+  // the screen as it was scrolled.
+  addEventListener('message', event => {
+    const by = event.data?.temperScroll;
+    if (event.origin !== location.origin || event.source !== parent || !Number.isFinite(by)) return;
+    showing.shift -= by / (scale * goal.zoom);
+    show();
+  });
+  // The design page asks which place of the design is at a point of the view,
+  // when the racket is clicked there, and is told which, or that none is.
+  addEventListener('message', event => {
+    const at = event.data?.temperPick;
+    if (event.origin !== location.origin || event.source !== parent || !at) return;
+    parent.postMessage({ temperPicked: placeAt(at.x, at.y) }, location.origin);
+  });
+}
+/** The place of the design that is drawn nearest a point of the view, among
+ *  those on a side of the frame that is turned toward the eye, as its number
+ *  and the side of the design it is on; nothing if nothing is near. Spots along each place are turned and set down as the shader does
+ *  it. The faces are tried front and back, since both carry the artwork. */
+function placeAt(sx, sy) {
+  const sp = Math.sin(tiltX + cam.pitch),
+    cp = Math.cos(tiltX + cam.pitch),
+    st = Math.sin(tiltY + cam.turn),
+    ct = Math.cos(tiltY + cam.turn),
+    view = scale * recoilZoom * cam.zoom,
+    turned = ([x, y, z]) => {
+      const y1 = y * cp - z * sp,
+        z1 = y * sp + z * cp;
+      return [x * ct + z1 * st, y1, -x * st + z1 * ct];
+    };
+  let best = null,
+    least = 26;
+  const book = SKIN.read();
+  // The back's strip runs the other way round from the front's, and its faces
+  // look the other way.
+  for (const [side, across, through] of [
+    ['front', 1, 1],
+    ['back', -1, -1],
+  ])
+    for (const box of SKIN.layout(book, side).boxes) {
+      const lane = box.lane,
+        steps = Math.max(1, Math.ceil((box.x1 - box.x0) / 40));
+      for (let i = 0; i <= steps; i++) {
+        const { at, faces } = SKIN.spot(lane, box.x0 + ((box.x1 - box.x0) * i) / steps),
+          // A wall is one surface with a half to each side of the racket.
+          z = faces[2] ? at[2] * through : HEAD.depth * 0.5 * through;
+        if (turned([faces[0] * across, faces[1], faces[2] * through])[2] < 0.08) continue;
+        const p = turned([at[0] * across - cam.lookX, at[1] - cam.lookY, z]),
+          near = 18 / (18 - p[2]),
+          far = Math.hypot(
+            cx + cam.panX * width + p[0] * view * near - sx,
+            cy - cam.panY * height - p[1] * view * near - sy,
+          );
+        if (far < least) {
+          least = far;
+          best = { id: box.place.id, side };
+        }
+      }
+    }
+  return best;
 }
 const ZOOM_IN = 2.6;
 // On arrival the racket is seen from further back and still turning, and comes
@@ -1299,8 +1388,14 @@ void main(){
   float down=(kin.y-4.)*${JOIN.rate.toFixed(4)};
   float legway=mix(2.*down,1.-2.*down,step(0.,world.x));
   float across=1.-atan(abs(cs.y),cs.x)*.31830989;
-  vec3 art=mix(mix(texture2D(skin,vec2(ringB,across)).rgb,texture2D(skin,vec2(ringA,across)).rgb,step(0.,world.x)),
-   texture2D(legs,vec2(legway,across)).rgb,leg);
+  // A strip is a card of two halves: the front of the racket in the top half,
+  // and the back in the bottom half, laid the other way up, so that the two
+  // meet along the middle of the outside wall. Each half is read where it is
+  // smooth and the side the surface is on takes its own.
+  float front=step(0.,world.z);
+  vec2 rows=vec2(1.-across*.5,across*.5);
+  #define READ(card,along) mix(texture2D(card,vec2(along,rows.x)).rgb,texture2D(card,vec2(along,rows.y)).rgb,front)
+  vec3 art=mix(mix(READ(skin,ringB),READ(skin,ringA),step(0.,world.x)),READ(legs,legway),leg);
   // Near a join the leg and the hoop lie side by side for a little way. The
   // hoop carries its artwork down to a short way below the join and is plain
   // white beyond it, all along the bridge between the two joins, where the

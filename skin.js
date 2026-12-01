@@ -107,6 +107,13 @@ const LEG_LINE = (() => {
     }
   return line;
 })();
+/** Where on the hoop's centreline an angle falls, in the racket's own units. */
+const hoopPoint = t => {
+  const c = Math.cos(t),
+    s = Math.sin(t),
+    r = (Math.abs(c / HEAD.a) ** HEAD.n + Math.abs(s / HEAD.b) ** HEAD.n) ** (-1 / HEAD.n);
+  return [r * c, r * s];
+};
 /** The white finish's artwork, as one long strip that wraps the frame: its
  *  length runs round the hoop from the foot, and its height runs across the
  *  beam from the wall facing the strings (top), over the face, to the outside
@@ -219,6 +226,8 @@ const SKIN = (() => {
       pattern: 'waves',
       sticker: 'label',
       size: 480,
+      // A sticker can be turned, a quarter turn at a time.
+      turn: 0,
     },
     lettering = (text, colour) => ({ kind: 'text', text, colour }),
     sticker = (text, ground, colour = WHITE) => ({ kind: 'sticker', text, colour, ground }),
@@ -277,19 +286,19 @@ const SKIN = (() => {
     if (key === 'pattern') return value in PATTERNS ? value : fallback;
     if (key === 'sticker') return value in STICKERS ? value : fallback;
     if (key === 'text') return typeof value === 'string' ? value.slice(0, 80) : fallback;
+    if (key === 'own') return value === true;
+    if (key === 'turn') return [0, 90, 180, 270].includes(value) ? value : fallback;
     if (key === 'size')
       return Number.isFinite(value) ? Math.min(RUN[1], Math.max(SIGN[0], value)) : fallback;
     return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value : fallback;
   };
-  /** The design in use: the one the racket comes with, with whatever has been
-   *  changed on the design page laid over it. */
-  function read() {
-    const design = fresh();
-    try {
-      const kept = JSON.parse(localStorage.getItem(STORE) || '{}');
-      for (const place of design) {
+  /** Lay what has been kept for one side over that side's places. On the back
+   *  only a place that was given a face of its own has anything kept. */
+  const lay = (places, kept, back) => {
+      for (const place of places) {
         const mine = kept?.[place.id];
-        if (!mine) continue;
+        if (!mine || (back && mine.own !== true)) continue;
+        if (back) place.own = true;
         for (const key of FIELDS) if (key in mine) place[key] = fit(key, mine[key], place[key]);
         // The pictures used to be patterns. One kept from then is a sticker.
         if (mine.pattern in STICKERS && !(mine.pattern in PATTERNS) && !('sticker' in mine)) {
@@ -297,20 +306,44 @@ const SKIN = (() => {
           place.sticker = mine.pattern;
         }
       }
+    },
+    /** What of one side differs from the racket's own design. */
+    moved = (places, back) => {
+      const kept = {};
+      for (const place of places) {
+        if (back && !place.own) continue;
+        const stock = STOCK[place.id - 1],
+          keys = FIELDS.filter(key => place[key] !== stock[key]);
+        if (keys.length || back)
+          kept[place.id] = {
+            ...(back ? { own: true } : {}),
+            ...Object.fromEntries(keys.map(key => [key, place[key]])),
+          };
+      }
+      return kept;
+    };
+  /** The design in use: the one the racket comes with, with whatever has been
+   *  changed on the design page laid over it. Every place has two faces, one
+   *  on the front of the racket and one on the back. The back has the same
+   *  thing on it as the front, unless the place is given a back of its own
+   *  (`own`), which then has its own settings. */
+  function read() {
+    const book = { front: fresh(), back: fresh().map(place => ({ ...place, own: false })) };
+    try {
+      const kept = JSON.parse(localStorage.getItem(STORE) || '{}') || {};
+      lay(book.front, kept, false);
+      lay(book.back, kept.back, true);
     } catch {
       // Nothing kept, or nothing that can be read: the racket's own design.
     }
-    return design;
+    return book;
   }
   /** Keep a design. Only what differs from the racket's own is kept, so a
    *  place that was never touched follows that design if it changes. */
-  function write(design) {
-    const kept = {};
-    for (const place of design) {
-      const stock = STOCK[place.id - 1],
-        moved = FIELDS.filter(key => place[key] !== stock[key]);
-      if (moved.length) kept[place.id] = Object.fromEntries(moved.map(key => [key, place[key]]));
-    }
+  function write(book) {
+    const kept = moved(book.front, false),
+      back = moved(book.back, true);
+    if (Object.keys(back).length) kept.back = back;
     try {
       if (Object.keys(kept).length) localStorage.setItem(STORE, JSON.stringify(kept));
       else localStorage.removeItem(STORE);
@@ -337,68 +370,160 @@ const SKIN = (() => {
       (place.kind !== 'none' && place.text.trim() !== ''),
     // The room a label keeps round its words, both ends together.
     padOf = (place, wall) => (wall ? 80 : place.sticker === 'pill' ? 96 : 70),
+    // A label as it is made, for a run `tall` across: how long and how thick
+    // it is, and how much of the run's length it takes up. Turned on its side
+    // it has to fit across the run, so it is made smaller (`k`) until it does.
+    labelOf = (place, wall, tall) => {
+      const long = widthOf(place.text, wall ? 38 : 54) + padOf(place, wall),
+        thick = wall ? tall : tall - 16,
+        side = place.turn % 180 !== 0,
+        k = side ? Math.min(1, thick / long) : 1;
+      return { long, thick, k, along: side ? thick * k : long };
+    },
     lengthOf = (place, wall) =>
       place.kind === 'text'
         ? widthOf(place.text, wall ? 38 : 78)
         : worded(place)
-          ? widthOf(place.text, wall ? 38 : 54) + padOf(place, wall)
+          ? labelOf(place, wall, LANES[place.lane].y1 - LANES[place.lane].y0).along
           : sizeOf(place);
-  /** Where each place of a design falls on its strip, in the order of the
-   *  design, and by how much each face is over-full, as a share of its room.
-   *  On a face what room is left over is shared out as the gaps, so nothing
-   *  runs into its neighbour whatever the fonts on this machine measure. An
-   *  empty place has no length; it is put in the gap it leaves, so that it can
-   *  still be pointed at. */
-  function layout(design) {
+  /** Where each place of a design falls on one side's strip, in the order of
+   *  the design, and by how much each face of the frame is over-full, as a
+   *  share of its room.
+   *
+   *  A place is a spot on the frame, with a face to each side of the racket.
+   *  It takes the room of the longer of the two, and each is set in the middle
+   *  of that. On a face of the frame what room is left over is shared out as
+   *  the gaps, so nothing runs into its neighbour whatever the fonts on this
+   *  machine measure. An empty place has no length; it is put in the gap it
+   *  leaves, so that it can still be pointed at.
+   *
+   *  The back's strip runs the other way from the front's, so that it reads
+   *  from behind: a place is as far from its end as it is from the front's
+   *  start. A place with no back of its own has the same thing there as on
+   *  the front, the right way round. `lane` is the run as it is seen from
+   *  that side: from behind the legs have changed hands. */
+  function layout(book, side = 'front') {
     const over = {},
-      boxes = design.map(place => {
-        const { y0, y1 } = LANES[place.lane];
-        return { place, show: shown(place), x0: 0, x1: 0, y0, y1 };
-      });
+      boxes = [];
     for (const [name, lane] of Object.entries(LANES)) {
-      const mine = boxes.filter(box => box.place.lane === name);
-      if (!lane.flow) {
-        for (const box of mine) {
-          const [x0, end] = box.place.span;
-          box.x0 = x0;
-          box.x1 = box.show && box.place.kind !== 'pattern' ? x0 + lengthOf(box.place, true) : end;
+      const long = lane.strip === 'hoop' ? LONG : LEG.long,
+        wall = !lane.flow,
+        seen =
+          side === 'back' && lane.strip === 'legs' ? (name === 'left' ? 'right' : 'left') : name,
+        mine = book.front
+          .filter(place => place.lane === name)
+          .map(front => {
+            // What is on the back: its own, or the same thing as on the front.
+            const back = book.back[front.id - 1].own ? book.back[front.id - 1] : front,
+              lf = shown(front) ? lengthOf(front, wall) : 0,
+              lb = shown(back) ? lengthOf(back, wall) : 0;
+            return { front, back, lf, lb, room: Math.max(lf, lb), s0: 0, s1: 0 };
+          });
+      if (wall) for (const spot of mine) [spot.s0, spot.s1] = spot.front.span;
+      else {
+        const [from, to] = lane.flow,
+          on = mine.filter(spot => spot.room > 0),
+          used = on.reduce((sum, spot) => sum + spot.room, 0),
+          gap = on.length > 1 ? Math.max(40, (to - from - used) / (on.length - 1)) : 0;
+        over[name] =
+          Math.max(0, used + 40 * Math.max(0, on.length - 1) - (to - from)) / (to - from);
+        let x = from;
+        for (const spot of on) {
+          spot.s0 = x;
+          spot.s1 = x + spot.room;
+          x = spot.s1 + gap;
         }
-        continue;
+        for (let i = 0; i < mine.length; i++) {
+          if (mine[i].room > 0) continue;
+          let j = i;
+          while (j < mine.length && mine[j].room <= 0) j++;
+          const start = i ? mine[i - 1].s1 : from,
+            end = j < mine.length ? mine[j].s0 : Math.max(start, to);
+          for (let k = i; k < j; k++)
+            mine[k].s0 = mine[k].s1 = start + ((end - start) * (k - i + 1)) / (j - i + 1);
+          i = j;
+        }
       }
-      const [from, to] = lane.flow,
-        on = mine.filter(box => box.show),
-        used = on.reduce((sum, box) => sum + lengthOf(box.place), 0),
-        gap = on.length > 1 ? Math.max(40, (to - from - used) / (on.length - 1)) : 0;
-      over[name] = Math.max(0, used + 40 * Math.max(0, on.length - 1) - (to - from)) / (to - from);
-      let x = from;
-      for (const box of on) {
-        box.x0 = x;
-        box.x1 = x + lengthOf(box.place);
-        x = box.x1 + gap;
-      }
-      for (let i = 0; i < mine.length; i++) {
-        if (mine[i].show) continue;
-        let j = i;
-        while (j < mine.length && !mine[j].show) j++;
-        const start = i ? mine[i - 1].x1 : from,
-          end = j < mine.length ? mine[j].x0 : Math.max(start, to);
-        for (let k = i; k < j; k++)
-          mine[k].x0 = mine[k].x1 = start + ((end - start) * (k - i + 1)) / (j - i + 1);
-        i = j;
+      for (const { front, back, lf, lb, s0, s1 } of mine) {
+        const { y0, y1 } = lane,
+          // On a wall a thing starts where the stretch does, and a pattern, or
+          // nothing, has the whole of it; on a face it is set in the middle.
+          set = (place, length, from, to) =>
+            wall
+              ? { x0: from, x1: length && place.kind !== 'pattern' ? from + length : to }
+              : { x0: (from + to - length) / 2, x1: (from + to + length) / 2 },
+          from = side === 'front' ? s0 : long - s1,
+          place = side === 'front' ? front : back;
+        boxes.push({
+          place,
+          lane: side === 'front' ? name : seen,
+          show: shown(place),
+          ...set(place, side === 'front' ? lf : lb, from, from + s1 - s0),
+          y0,
+          y1,
+        });
       }
     }
+    boxes.sort((a, b) => a.place.id - b.place.id);
     return { boxes, over };
   }
-  /** Draw one strip of a design, `width` across, for the frame shader to wrap:
-   *  the hoop's, or the one the two legs share. */
-  function draw(width, design, strip = 'hoop') {
-    const canvas = document.createElement('canvas');
+  /** Where a spot of a run is on the racket itself, `x` along its strip: the
+   *  point, in the racket's own units, and which way the surface faces there.
+   *  A face is given on the front of the racket; the back carries the same. */
+  function spot(lane, x) {
+    if (LANES[lane].strip === 'hoop') {
+      const t = (x / LONG) * Math.PI * 2 - Math.PI / 2,
+        p = hoopPoint(t),
+        q = hoopPoint(t + 0.002),
+        l = Math.hypot(q[0] - p[0], q[1] - p[1]),
+        out = [(q[1] - p[1]) / l, -(q[0] - p[0]) / l];
+      if (lane === 'face') return { at: [p[0], p[1], HEAD.depth], faces: [0, 0, 1] };
+      const side = lane === 'outer' ? 1 : -1;
+      return {
+        at: [p[0] + out[0] * HEAD.band * side, p[1] + out[1] * HEAD.band * side, 0],
+        faces: [out[0] * side, out[1] * side, 0],
+      };
+    }
+    const d = (lane === 'right' ? LEG.long - x : x) / PER;
+    let i = 0;
+    while (i < LEG_LINE.length - 2 && LEG_LINE[i + 1].d < d) i++;
+    const a = LEG_LINE[i],
+      b = LEG_LINE[i + 1],
+      k = Math.min(1, Math.max(0, (d - a.d) / (b.d - a.d || 1))),
+      px = a.x + (b.x - a.x) * k;
+    return {
+      at: [lane === 'right' ? px : -px, a.y + (b.y - a.y) * k, HEAD.depth],
+      faces: [0, 0, 1],
+    };
+  }
+  /** Draw one strip of a design for the frame shader to wrap, `width` across:
+   *  the hoop's, or the one the two legs share. It is a card of two halves.
+   *  The top half is the front of the racket. The bottom half is the back,
+   *  turned right round: laid the other way up, so that the two halves meet
+   *  along the middle of the outside wall as the two sides of the racket do,
+   *  and running the other way, so that it reads the right way when the
+   *  racket is looked at from behind. */
+  function draw(width, book, strip = 'hoop') {
+    const card = document.createElement('canvas');
+    card.width = width;
+    card.height = 2 * TALL;
+    const c = card.getContext('2d');
+    c.drawImage(drawSide(width, book, 'front', strip), 0, 0);
+    c.translate(width, 2 * TALL);
+    c.rotate(Math.PI);
+    c.drawImage(drawSide(width, book, 'back', strip), 0, 0);
+    return card;
+  }
+  /** Draw one strip of one side of a design, `width` across. */
+  function drawSide(width, book, side = 'front', strip = 'hoop') {
+    const canvas = document.createElement('canvas'),
+      long = strip === 'hoop' ? LONG : LEG.long;
     canvas.width = width;
     canvas.height = TALL;
     const c = canvas.getContext('2d');
     c.fillStyle = PAINT;
     c.fillRect(0, 0, width, TALL);
-    c.scale(width / (strip === 'hoop' ? LONG : LEG.long), 1);
+    c.scale(width / long, 1);
     // Hazard tape: stripes of one colour leaning across another.
     const stripes = (x0, x1, y0, y1, colour, ground) => {
       c.save();
@@ -730,8 +855,7 @@ const SKIN = (() => {
       dot(x, y, r * 0.32, colour);
     };
     const pictures = { dot, smiley, sight, ball, star, bolt, arrow, heart, warning, eye, flower };
-    for (const { place, show, x0, x1, y0, y1 } of layout(design).boxes) {
-      if (!show || LANES[place.lane].strip !== strip) continue;
+    const paint = ({ place, x0, x1, y0, y1 }) => {
       const wall = !LANES[place.lane].flow,
         mid = (y0 + y1) / 2,
         { kind, text, colour, ground } = place,
@@ -740,21 +864,37 @@ const SKIN = (() => {
         loose = wall ? [y0 + 4, y1 - 2] : [y0 + 18, y1 - 18];
       if (kind === 'text') words(x0, text, colour, wall ? 38 : 78, mid);
       else if (worded(place)) {
-        const round = place.sticker === 'pill',
-          top = wall ? y0 : y0 + 8,
-          tall = wall ? y1 - y0 : y1 - y0 - 16;
+        // A label is drawn about its own middle, so that it can be turned.
+        const { long, thick, k } = labelOf(place, wall, y1 - y0);
+        c.save();
+        c.translate((x0 + x1) / 2, mid);
+        c.rotate((place.turn * Math.PI) / 180);
+        c.scale(k, k);
         c.fillStyle = ground;
         c.beginPath();
-        c.roundRect(x0, top, x1 - x0, tall, round ? tall / 2 : wall ? 0 : 14);
+        c.roundRect(
+          -long / 2,
+          -thick / 2,
+          long,
+          thick,
+          place.sticker === 'pill' ? thick / 2 : wall ? 0 : 14,
+        );
         c.fill();
-        words(x0 + padOf(place, wall) / 2, text, colour, wall ? 38 : 54, mid);
+        words(-long / 2 + padOf(place, wall) / 2, text, colour, wall ? 38 : 54, 0);
+        c.restore();
       } else if (kind === 'sticker') {
+        const stuck = (x, r) => {
+          c.save();
+          c.translate(x, mid);
+          c.rotate((place.turn * Math.PI) / 180);
+          pictures[place.sticker](0, 0, r, colour, ground);
+          c.restore();
+        };
         if (wall) {
           // On a wall a picture is too small to stand alone: it is repeated.
           const r = (y1 - y0 - 10) / 2;
-          for (let x = x0 + r; x + r <= x1; x += r * 4.8)
-            pictures[place.sticker](x, mid, r, colour, ground);
-        } else pictures[place.sticker]((x0 + x1) / 2, mid, (x1 - x0) / 2, colour, ground);
+          for (let x = x0 + r; x + r <= x1; x += r * 4.8) stuck(x, r);
+        } else stuck((x0 + x1) / 2, (x1 - x0) / 2);
       } else if (place.pattern === 'waves' || place.pattern === 'stripes')
         (place.pattern === 'waves' ? waves : stripes)(x0, x1, ...tape, colour, ground);
       else if (place.pattern === 'checkers' || place.pattern === 'strings')
@@ -769,7 +909,9 @@ const SKIN = (() => {
           : line(x0, x1, mid, 30, 160, colour, 16, true);
       else if (place.pattern === 'teeth') teeth(x0, x1, ...loose, colour);
       else runs[place.pattern](x0, x1, ...loose, colour);
-    }
+    };
+    for (const box of layout(book, side).boxes)
+      if (box.show && LANES[box.lane].strip === strip) paint(box);
     return canvas;
   }
   return {
@@ -791,6 +933,8 @@ const SKIN = (() => {
     read,
     write,
     layout,
+    spot,
     draw,
+    drawSide,
   };
 })();
