@@ -302,6 +302,105 @@
     });
     return set;
   }
+  /* The order of things. A place is a spot on the frame and keeps its number;
+     what is put there can be taken to another place on the same run, and the
+     things in between move along by one to make room. Both faces of a place
+     go together. */
+  const runOf = id =>
+    book.front.filter(place => place.lane === book.front[id - 1].lane).map(place => place.id);
+  function moveTo(from, to) {
+    const run = runOf(from),
+      a = run.indexOf(from),
+      b = run.indexOf(to);
+    if (a < 0 || b < 0 || a === b) return;
+    // Where each thing ends up: the places of the run, in their new order.
+    const order = run.map((_, i) => i);
+    order.splice(b, 0, order.splice(a, 1)[0]);
+    for (const [places, keys] of [
+      [book.front, SKIN.FIELDS],
+      [book.back, [...SKIN.FIELDS, 'own']],
+    ]) {
+      const held = run.map(id => Object.fromEntries(keys.map(key => [key, places[id - 1][key]])));
+      run.forEach((id, i) => Object.assign(places[id - 1], held[order[i]]));
+    }
+    SKIN.write(book);
+    run.forEach(sync);
+    render();
+    // The place that was open is followed to where its thing has gone.
+    if (run.includes(chosen)) choose(run[order.indexOf(run.indexOf(chosen))]);
+  }
+  /** Make a line's number a handle to drag the line's thing by. While it is
+   *  dragged the list shows the order there would be: the look at the thing
+   *  goes with the pointer, and the looks it passes move along by a line, each
+   *  into the place it would have, so the one it would land on is always clear
+   *  under it. The numbers stay where they are: they are the places. */
+  let dragged = false;
+  function dragHandle(handle, id) {
+    let held = null;
+    const place = (row, by, lifted = false) => {
+        for (const part of row.querySelectorAll('.thumbs, .what'))
+          part.style.transform = by ? `translateY(${by}px)` : '';
+        row.classList.toggle('lifted', lifted);
+      },
+      // Where down the page the pointer is, whatever the page has scrolled.
+      down = event => event.clientY + scrollY;
+    handle.addEventListener('pointerdown', event => {
+      if (event.button) return;
+      held = { from: down(event), moving: false, to: id, pitch: 0 };
+      // The handle keeps the pointer, wherever it goes; where it cannot, the
+      // drag still works while the pointer is over the handle.
+      try {
+        handle.setPointerCapture(event.pointerId);
+      } catch {}
+    });
+    handle.addEventListener('pointermove', event => {
+      if (!held) return;
+      const run = runOf(id),
+        a = run.indexOf(id);
+      if (!held.moving) {
+        if (Math.abs(down(event) - held.from) < 5) return;
+        held.moving = true;
+        // An open line is shut while the order is changed, so that every line
+        // is as tall as the next; the page is kept still under the pointer.
+        const before = handle.getBoundingClientRect().top;
+        $('#list').classList.add('sorting');
+        scrollBy(0, handle.getBoundingClientRect().top - before);
+        held.from = down(event);
+        held.pitch =
+          run.length > 1
+            ? rows.get(run[1]).offsetTop - rows.get(run[0]).offsetTop
+            : rows.get(id).offsetHeight;
+      }
+      const { pitch } = held,
+        by = Math.min((run.length - 1 - a) * pitch, Math.max(-a * pitch, down(event) - held.from)),
+        b = a + Math.round(by / pitch);
+      held.to = run[b];
+      run.forEach((other, i) =>
+        place(
+          rows.get(other),
+          other === id ? by : a < i && i <= b ? -pitch : b <= i && i < a ? pitch : 0,
+          other === id,
+        ),
+      );
+      // Near the top or the foot of the window the list is scrolled along.
+      if (event.clientY < 70) scrollBy(0, -14);
+      else if (event.clientY > innerHeight - 70) scrollBy(0, 14);
+    });
+    const drop = event => {
+      if (!held) return;
+      const { moving, to } = held;
+      held = null;
+      if (!moving) return;
+      for (const other of runOf(id)) place(rows.get(other), 0);
+      $('#list').classList.remove('sorting');
+      // The click that ends a drag is not a click on the line.
+      dragged = true;
+      setTimeout(() => (dragged = false), 0);
+      if (event.type === 'pointerup') moveTo(id, to);
+    };
+    handle.addEventListener('pointerup', drop);
+    handle.addEventListener('pointercancel', drop);
+  }
   function buildRow({ id, lane }) {
     const own = el('input', { type: 'checkbox' }),
       head = el(
@@ -346,7 +445,21 @@
     head.setAttribute('aria-expanded', 'false');
     head.setAttribute('aria-label', `Place ${id}, ${LANES[lane].name.toLowerCase()}`);
     // A click on the one that is open closes it, and the racket stands back.
-    head.addEventListener('click', () => choose(chosen === id ? 0 : id));
+    head.addEventListener('click', () => {
+      if (!dragged) choose(chosen === id ? 0 : id);
+    });
+    // Its number is a handle: dragged up or down the list it takes the thing
+    // to another place on the same run. With the keyboard, Alt and an arrow.
+    dragHandle(head.querySelector('.num'), id);
+    head.addEventListener('keydown', event => {
+      const step = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0,
+        run = runOf(id),
+        to = run[run.indexOf(id) + step];
+      if (!event.altKey || !step || !to) return;
+      event.preventDefault();
+      moveTo(id, to);
+      rows.get(to).querySelector('.head').focus();
+    });
     rows.set(id, row);
     return row;
   }

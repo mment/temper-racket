@@ -245,6 +245,38 @@ main {
   font-size: 10px;
   font-weight: 500;
 }
+/* The number is a handle to drag the line's thing to another place by. */
+.num {
+  cursor: grab;
+  touch-action: none;
+}
+/* While one is dragged the looks slide into the places they would have, the
+   one that is held goes with the pointer, and open lines are shut. */
+#list.sorting .details {
+  display: none;
+}
+#list.sorting .thumbs,
+#list.sorting .what {
+  transition: transform 0.14s ease;
+}
+#list.sorting .place.lifted .thumbs,
+#list.sorting .place.lifted .what {
+  transition: none;
+}
+.place.lifted .thumbs {
+  position: relative;
+  z-index: 3;
+  box-shadow: 0 8px 22px #0000004d;
+}
+.place.lifted .num {
+  cursor: grabbing;
+}
+@media (prefers-reduced-motion: reduce) {
+  #list.sorting .thumbs,
+  #list.sorting .what {
+    transition: none;
+  }
+}
 .place.wall .num {
   border-radius: 3px;
 }

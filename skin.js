@@ -939,6 +939,7 @@ const SKIN = (() => {
     STORE,
     LEG,
     LANES,
+    FIELDS,
     KINDS,
     PATTERNS,
     STICKERS,
