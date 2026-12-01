@@ -61,7 +61,7 @@ Every place has two faces, one on the front of the racket and one on the back, a
 
 Every part is set by itself, so nothing is said twice: the legs have places of their own and no longer carry on what is on the hoop. The frame shader reads two strips, one for the hoop and one the two legs share, each a card of two halves: the front of the racket, and the back laid the other way up.
 
-On the face one thing follows another round the hoop from the foot, anticlockwise, and the room left over is shared out between them, so an empty place closes up. A leg works the same way: down the left one from the hoop, and up the right one from the grip. On the walls each place has a stretch of its own. If a face is given more than fits, the page says by how much.
+On the face one thing follows another round the hoop from the foot, anticlockwise, all the way round and back to the foot, and the room left over is shared out between them, so an empty place closes up. The hoop is not left bare anywhere: with more on it there is less room between things, not less hoop. A leg works the same way: down the left one from the hoop, and up the right one from the grip. On the walls each place has a stretch of its own. If a face is given more than fits, the page says by how much.
 
 The design is kept in the browser's local storage, like the settings, so it is on that machine only. A racket open in another tab repaints as the design changes. Above the list, Reset puts back the design the racket comes with, which is the list `STOCK` in skin.js. Copy design puts the whole design on the clipboard as text, which is how a design made here can be turned into the one the racket comes with.
 

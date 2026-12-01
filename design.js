@@ -22,10 +22,10 @@
   let side = 'front',
     // Which place is chosen, by its number; 0 for none.
     chosen = 0;
-  // How much of a strip's length each run can show: the hoop is bare near its
-  // foot, and a leg where it lies against the hoop.
+  // How much of a strip's length each run can show: all of the hoop's, and a
+  // leg's from where it stops lying against the hoop.
   const SEEN = {
-      hoop: [SKIN.BARE, LONG - SKIN.BARE],
+      hoop: [0, LONG],
       left: [LEG.bare, LEG.length],
       right: [LEG.long - LEG.length, LEG.long - LEG.bare],
     },
@@ -96,7 +96,7 @@
         )
         .join(
           ' and ',
-        )}: what comes last runs off the end. Shorten something, or set a place to None.`;
+        )}: there is no room left, so the last things run into the first or off the end. Shorten something, or set a place to None.`;
   }
   let waiting = 0;
   const later = () => {

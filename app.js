@@ -1396,14 +1396,10 @@ void main(){
   vec2 rows=vec2(1.-across*.5,across*.5);
   #define READ(card,along) mix(texture2D(card,vec2(along,rows.x)).rgb,texture2D(card,vec2(along,rows.y)).rgb,front)
   vec3 art=mix(mix(READ(skin,ringB),READ(skin,ringA),step(0.,world.x)),READ(legs,legway),leg);
-  // Near a join the leg and the hoop lie side by side for a little way. The
-  // hoop carries its artwork down to a short way below the join and is plain
-  // white beyond it, all along the bridge between the two joins, where the
-  // wordmark goes; and each leg is plain down to there and carries its own
-  // from there on.
-  float foot=abs(atan(world.x,-world.y))*.15915494,handover=${(JOIN.share - 0.028).toFixed(4)};
-  float plain=mix(1.-smoothstep(handover-.003,handover+.003,foot),
-   1.-smoothstep(.028-.003,.028+.003,down),leg);
+  // The hoop carries its artwork all the way round. A leg lies against the
+  // hoop for a little way below where it joins it, and is plain down to there;
+  // it carries its own from there on.
+  float plain=leg*(1.-smoothstep(.028-.003,.028+.003,down));
   art=mix(art,vec3(.957,.953,.933),plain);
   art*=art;
   color=art*(.12*lamp.w+.62*diffuse+.1*fill)*tint*(1.-.25*dull)+(color-base)*.55;

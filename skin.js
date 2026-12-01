@@ -131,11 +131,9 @@ const SKIN = (() => {
     TALL = 256,
     // Across the beam: the inner wall, the face and the outer wall.
     FACE = [70, 186],
-    // The hoop is bare for this far round from its foot, on either side: the
-    // legs lie against it there, and the bridge between them is left to the
-    // wordmark. Its artwork keeps a little way clear of that.
-    BARE = (JOIN.share - 0.028) * LONG,
-    CLEAR = Math.ceil(BARE) + 36,
+    // What is on a wall keeps this far clear of the foot of the hoop, either
+    // side of it, where the legs join.
+    CLEAR = 300,
     PAINT = '#f4f3ee',
     RED = '#d8232a',
     YELLOW = '#f7d117',
@@ -161,7 +159,15 @@ const SKIN = (() => {
   // On the face of the hoop and of each leg one thing follows another between
   // the two ends of `flow`; on a wall every place has a stretch of its own.
   const LANES = {
-    face: { name: 'Face', strip: 'hoop', flow: [CLEAR, LONG - CLEAR], y0: FACE[0], y1: FACE[1] },
+    // The face of the hoop goes all the way round and meets itself at the foot.
+    face: {
+      name: 'Face',
+      strip: 'hoop',
+      flow: [0, LONG],
+      loop: true,
+      y0: FACE[0],
+      y1: FACE[1],
+    },
     outer: { name: 'Outside wall', strip: 'hoop', y0: 196, y1: TALL },
     inner: { name: 'Inside wall', strip: 'hoop', y0: 6, y1: 60 },
     left: {
@@ -424,10 +430,12 @@ const SKIN = (() => {
         const [from, to] = lane.flow,
           on = mine.filter(spot => spot.room > 0),
           used = on.reduce((sum, spot) => sum + spot.room, 0),
-          gap = on.length > 1 ? Math.max(40, (to - from - used) / (on.length - 1)) : 0;
-        over[name] =
-          Math.max(0, used + 40 * Math.max(0, on.length - 1) - (to - from)) / (to - from);
-        let x = from;
+          // Round a loop there is a gap after the last thing as well, before
+          // the first comes round again, and the join falls in the middle of it.
+          gaps = lane.loop ? on.length : on.length - 1,
+          gap = gaps > 0 ? Math.max(40, (to - from - used) / gaps) : 0;
+        over[name] = Math.max(0, used + 40 * Math.max(0, gaps) - (to - from)) / (to - from);
+        let x = lane.loop ? from + gap / 2 : from;
         for (const spot of on) {
           spot.s0 = x;
           spot.s1 = x + spot.room;
@@ -910,8 +918,17 @@ const SKIN = (() => {
       else if (place.pattern === 'teeth') teeth(x0, x1, ...loose, colour);
       else runs[place.pattern](x0, x1, ...loose, colour);
     };
-    for (const box of layout(book, side).boxes)
-      if (box.show && LANES[box.lane].strip === strip) paint(box);
+    for (const box of layout(book, side).boxes) {
+      if (!box.show || LANES[box.lane].strip !== strip) continue;
+      paint(box);
+      // What runs off the end of the hoop's strip comes round onto its start.
+      if (strip === 'hoop' && box.x1 > long) {
+        c.save();
+        c.translate(-long, 0);
+        paint(box);
+        c.restore();
+      }
+    }
     return canvas;
   }
   return {
@@ -920,7 +937,6 @@ const SKIN = (() => {
     FACE,
     PAINT,
     STORE,
-    BARE,
     LEG,
     LANES,
     KINDS,
