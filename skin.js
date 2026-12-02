@@ -314,7 +314,7 @@ const SKIN = (() => {
     ['face', lettering('HANDLE WITH SPIN', RED)],
     ['outer', pattern('waves', 480), [CLEAR, round(0.194)]],
     ['outer', pattern('waves', 480), [round(0.296), round(0.433)]],
-    ['outer', pattern('wave', 480, VIOLET), [round(0.49), round(0.638)]],
+    ['outer', pattern('wave', 480, VIOLET), [round(0.502), round(0.638)]],
     ['outer', pattern('waves', 480), [round(0.786), LONG - CLEAR]],
     ['inner', {}, [CLEAR, round(0.194)]],
     [
@@ -323,7 +323,7 @@ const SKIN = (() => {
       [round(0.228), round(0.4)],
     ],
     ['inner', pattern('teeth', 480, GREEN), [round(0.472), round(0.569)]],
-    ['inner', pattern('teeth', 480, RED), [round(0.717), round(0.808)]],
+    ['inner', pattern('teeth', 480, RED), [round(0.73), round(0.808)]],
     ['inner', {}, [round(0.842), LONG - CLEAR]],
     ['left', lettering('VOCAL CORDS', RED)],
     ['left', {}],
@@ -554,6 +554,277 @@ const SKIN = (() => {
       faces: [0, 0, 1],
     };
   }
+  /** The stickers that are stuck on the racket itself, over the design and no
+   *  part of it: the design page does not list them. Each is drawn about a
+   *  middle, to fit a circle of radius r, in two colours. */
+  const stuckOn = c => {
+    const dot = (x, y, r, colour) => {
+      c.fillStyle = colour;
+      c.beginPath();
+      c.arc(x, y, r, 0, Math.PI * 2);
+      c.fill();
+    };
+    // The two stickers with a drawing on them are set out in hundredths of r
+    // about the middle, and a word on one is made as wide as it is given.
+    const sheet = (x, y, r, art) => {
+      c.save();
+      c.translate(x, y);
+      c.scale(r / 100, r / 100);
+      c.lineCap = c.lineJoin = 'round';
+      art();
+      c.restore();
+    };
+    const word = (text, wide, y, colour, tall = 1, edge) => {
+      c.save();
+      c.font = type(50);
+      const k = wide / c.measureText(text).width;
+      c.translate(0, y);
+      c.scale(k, k * tall);
+      c.textAlign = 'center';
+      c.textBaseline = 'alphabetic';
+      if (edge) {
+        c.strokeStyle = edge;
+        c.lineWidth = 10 / k;
+        c.strokeText(text, 0, 0);
+      }
+      c.fillStyle = colour;
+      c.fillText(text, 0, 0);
+      c.restore();
+    };
+    const oval = (x, y, rx, ry, turn = 0) => {
+      c.beginPath();
+      c.ellipse(x, y, rx, ry, turn, 0, Math.PI * 2);
+    };
+    // A waiter's hand holds up a tray. On it, a tennis ball with a face looks
+    // out from under the lid, behind a word, with a glass and a tune beside it.
+    const waiter = (x, y, r, colour, ground) =>
+      sheet(x, y, r, () => {
+        // The sticker is cut round the drawing.
+        c.fillStyle = ground;
+        oval(-20, -44, 68, 54);
+        c.fill();
+        oval(48, -36, 48, 48);
+        c.fill();
+        c.beginPath();
+        c.roundRect(-90, -14, 180, 60, 22);
+        c.roundRect(-46, 30, 92, 44, 18);
+        c.roundRect(-26, 56, 52, 44, 14);
+        c.fill();
+        c.strokeStyle = c.fillStyle = colour;
+        // The ball and its seams.
+        c.lineWidth = 5.5;
+        oval(-26, -20, 34, 34);
+        c.stroke();
+        c.save();
+        c.clip();
+        c.lineWidth = 3;
+        for (const side of [-1, 1]) {
+          oval(-26 + side * 48, -20, 31, 31);
+          c.stroke();
+        }
+        c.restore();
+        // Its face: two eyes looking to the side, and a smile.
+        c.lineWidth = 3;
+        for (const dx of [-8, 8]) {
+          c.fillStyle = ground;
+          oval(-26 + dx, -30, 6, 7.5);
+          c.fill();
+          c.stroke();
+          dot(-24 + dx, -28, 3.2, colour);
+        }
+        c.beginPath();
+        c.arc(-26, -22, 9, 0.15 * Math.PI, 0.85 * Math.PI);
+        c.stroke();
+        // The lid, held up over it at a tilt, with its knob.
+        c.save();
+        c.translate(-18, -52);
+        c.rotate(-0.3);
+        c.lineWidth = 5.5;
+        c.fillStyle = ground;
+        c.beginPath();
+        c.ellipse(0, 0, 54, 36, 0, Math.PI, Math.PI * 2);
+        c.closePath();
+        c.fill();
+        c.stroke();
+        oval(0, 0, 54, 7);
+        c.fill();
+        c.stroke();
+        oval(0, -41, 5, 5);
+        c.fill();
+        c.stroke();
+        c.lineWidth = 4.5;
+        c.beginPath();
+        c.moveTo(-34, -14);
+        c.lineTo(-27, -22);
+        c.stroke();
+        c.restore();
+        // A tune.
+        c.fillStyle = colour;
+        for (const [nx, ny] of [
+          [40, -46],
+          [58, -50],
+        ]) {
+          oval(nx, ny, 6.5, 5, -0.3);
+          c.fill();
+          c.fillRect(nx + 3, ny - 24, 3.5, 24);
+        }
+        c.beginPath();
+        c.moveTo(43, -70);
+        c.lineTo(64.5, -74);
+        c.lineTo(64.5, -66);
+        c.lineTo(43, -62);
+        c.fill();
+        // A glass, half full.
+        c.lineWidth = 4.5;
+        c.beginPath();
+        c.moveTo(40, -34);
+        c.bezierCurveTo(40, -14, 50, -6, 55, -6);
+        c.bezierCurveTo(60, -6, 70, -14, 70, -34);
+        c.closePath();
+        c.stroke();
+        c.save();
+        c.clip();
+        c.fillRect(36, -21, 40, 20);
+        c.restore();
+        c.beginPath();
+        c.moveTo(55, -6);
+        c.lineTo(55, 4);
+        c.stroke();
+        // A glint.
+        c.lineWidth = 2.6;
+        c.beginPath();
+        c.moveTo(82, -62);
+        c.quadraticCurveTo(82, -53, 91, -53);
+        c.quadraticCurveTo(82, -53, 82, -44);
+        c.quadraticCurveTo(82, -53, 73, -53);
+        c.quadraticCurveTo(82, -53, 82, -62);
+        c.stroke();
+        // The word, the tray under it, and the hand under that.
+        word('HUSO', 116, 26, colour, 1.2);
+        c.beginPath();
+        c.roundRect(-80, 27, 160, 6.5, 3);
+        c.fill();
+        c.lineWidth = 5;
+        c.beginPath();
+        c.moveTo(-11, 98);
+        c.lineTo(-12, 78);
+        c.quadraticCurveTo(-38, 66, -40, 37);
+        c.moveTo(11, 98);
+        c.lineTo(12, 78);
+        c.quadraticCurveTo(38, 66, 40, 37);
+        for (const dx of [-20, 0, 20]) {
+          c.moveTo(dx, 37);
+          c.lineTo(dx * 0.45, 60);
+        }
+        c.stroke();
+      });
+    // A label as fruit carries one: an oval with a ring round it, a player
+    // serving at the top, and a word across the middle.
+    const fruit = (x, y, r, colour, ground) =>
+      sheet(x, y, r, () => {
+        c.fillStyle = ground;
+        oval(0, 0, 78, 98);
+        c.fill();
+        c.strokeStyle = c.fillStyle = colour;
+        c.lineWidth = 5;
+        oval(0, 0, 66, 86);
+        c.stroke();
+        // The player: head, shirt and skirt, legs, an arm up with the racket
+        // and the other one out, with the ball just thrown.
+        dot(5, -50, 7, colour);
+        c.beginPath();
+        c.moveTo(-3, -41);
+        c.lineTo(13, -41);
+        c.lineTo(10, -24);
+        c.lineTo(21, -6);
+        c.lineTo(-13, -6);
+        c.lineTo(-2, -24);
+        c.fill();
+        c.lineWidth = 5;
+        c.beginPath();
+        c.moveTo(-1, -6);
+        c.lineTo(-3, 6);
+        c.moveTo(10, -6);
+        c.lineTo(12, 6);
+        c.moveTo(0, -38);
+        c.lineTo(-11, -56);
+        c.moveTo(11, -38);
+        c.lineTo(25, -48);
+        c.stroke();
+        c.lineWidth = 3.5;
+        oval(-17, -68, 7.5, 10.5, -0.5);
+        c.stroke();
+        dot(31, -61, 5, colour);
+        word('Slice', 134, 46, '#ffffff', 1, ground);
+      });
+    return { waiter, fruit };
+  };
+  // Where each of them is stuck. `share` is how far round the hoop from the
+  // foot it would like to be: it goes in the nearest gap between the things on
+  // the face, so it covers none of them. `mid` is where its middle is across
+  // the beam, in units from the inside edge of the front face: the face is
+  // half of TALL across, and past it comes the outside wall. `turn` stands it
+  // upright where it is.
+  const STUCK = [
+    // Stuck over the edge at the top of the head: the word on the face, and
+    // the player round the corner on the outside wall.
+    { art: 'fruit', share: 0.48, mid: TALL / 2, r: 120, turn: 180, inks: [YELLOW, BLUE] },
+    // On the face at the side of the head, wider than it, so that it goes a
+    // little way down both walls.
+    { art: 'waiter', share: 0.7, mid: TALL / 4, r: 108, turn: 270, inks: [BLACK, RED] },
+  ];
+  /** The middles of the gaps between the things on the front face of the hoop. */
+  const gapsOf = book => {
+    const on = layout(book, 'front')
+      .boxes.filter(box => box.lane === 'face' && box.show)
+      .sort((a, b) => a.x0 - b.x0);
+    return on.map((box, i) => {
+      const last = i + 1 === on.length;
+      return ((box.x1 + on[last ? 0 : i + 1].x0 + (last ? LONG : 0)) / 2) % LONG;
+    });
+  };
+  /** Stick them on the hoop's card. The card is the beam's skin laid flat: the
+   *  front face, then the outside wall, whole, then the back face, with half
+   *  of the inside wall at either end. So a sticker is drawn once for each of
+   *  them, squeezed on the walls as everything on a wall is, and what goes
+   *  over an edge of the beam carries on round the corner. */
+  function stick(c, width, book) {
+    const deep = TALL / 4 / WALL,
+      face = TALL / 2,
+      // Across the card: the first row of each, how many rows it has, the
+      // unit its first row is at, and how many rows there are to a unit.
+      bands = [
+        [0, TALL / 4, -deep, WALL],
+        [TALL / 4, TALL / 2, 0, 1],
+        [(TALL * 3) / 4, TALL / 2, face, WALL],
+        [(TALL * 5) / 4, TALL / 2, face + 2 * deep, 1],
+        [(TALL * 7) / 4, TALL / 4, 2 * face + 2 * deep, WALL],
+      ],
+      gaps = gapsOf(book),
+      arts = stuckOn(c),
+      apart = (a, b) => Math.min(Math.abs(a - b), LONG - Math.abs(a - b));
+    for (const { art, share, mid, r, turn, inks } of STUCK) {
+      // The nearest gap that is still free, or its own spot where there is none.
+      const want = share * LONG,
+        best = gaps.reduce(
+          (b, g, i) => (b < 0 || apart(g, want) < apart(gaps[b], want) ? i : b),
+          -1,
+        ),
+        x = best < 0 ? want : gaps.splice(best, 1)[0];
+      for (const [row, rows, from, k] of bands) {
+        c.save();
+        c.beginPath();
+        c.rect(0, row, width, rows);
+        c.clip();
+        c.translate(0, row);
+        c.scale(width / LONG, k);
+        c.translate(x, mid - from);
+        c.rotate((turn * Math.PI) / 180);
+        arts[art](0, 0, r, ...inks);
+        c.restore();
+      }
+    }
+  }
   /** Draw one strip of a design for the frame shader to wrap, `width` across:
    *  the hoop's, or the one the two legs share. It is a card of two halves.
    *  The top half is the front of the racket. The bottom half is the back,
@@ -570,6 +841,8 @@ const SKIN = (() => {
     c.translate(width, 2 * TALL);
     c.rotate(Math.PI);
     c.drawImage(drawSide(width, book, 'back', strip), 0, 0);
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    if (strip === 'hoop') stick(c, width, book);
     return card;
   }
   /** Draw one strip of one side of a design, `width` across. */
@@ -912,7 +1185,19 @@ const SKIN = (() => {
         );
       dot(x, y, r * 0.32, colour);
     };
-    const pictures = { dot, smiley, sight, ball, star, bolt, arrow, heart, warning, eye, flower };
+    const pictures = {
+      dot,
+      smiley,
+      sight,
+      ball,
+      star,
+      bolt,
+      arrow,
+      heart,
+      warning,
+      eye,
+      flower,
+    };
     const paint = ({ place, x0, x1, y0, y1 }) => {
       const wall = !LANES[place.lane].flow,
         mid = (y0 + y1) / 2,
