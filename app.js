@@ -357,6 +357,76 @@ function knockRacket(x, y, strength) {
   recoil.vx += impulseFor(0.07) * s * -Math.max(-1, Math.min(1, y / BED.b));
   recoil.vz += impulseFor(0.4) * s;
 }
+// A ball that lands on the frame and not on the strings. Nothing gives, so the
+// racket is turned by it and not just pushed: the side that was hit goes away
+// from you and the other side comes forward. Hit on the left and it swings
+// about its upright, left side back; hit at the top and it nods, top back.
+// That swing has a spring of its own, slower and looser than the recoil's, so
+// it can be seen to go over, come back past true and settle. On top of it the
+// racket judders, a fast shake gone in a third of a second, the page shakes,
+// and a phone that can buzzes.
+const TWIST = { hz: 3.6, damp: 0.3, peak: 0.672 };
+const twist = { x: 0, y: 0, vx: 0, vy: 0 };
+function stepTwist(dt) {
+  const steps = Math.max(1, Math.ceil(dt / 0.004)),
+    h = dt / steps,
+    w = 2 * Math.PI * TWIST.hz;
+  for (let i = 0; i < steps; i++)
+    for (const a of ['x', 'y']) {
+      twist['v' + a] += (-w * w * twist[a] - 2 * TWIST.damp * w * twist['v' + a]) * h;
+      twist[a] += twist['v' + a] * h;
+    }
+}
+const judder = { at: -1e9, size: 0, lean: 0 };
+/** How far the judder has the racket off true at `now`, in radians. */
+const judderAt = now => {
+  const age = (now - judder.at) / 1000;
+  return age < 0 || age > 0.6
+    ? 0
+    : judder.size * Math.exp(-age * 9) * Math.sin(age * 2 * Math.PI * 26);
+};
+/** Knock the racket, from a ball landing at `x, y` on its frame. */
+function knockFrame(x, y, strength) {
+  const amount = (0.6 + Math.min(1.4, Math.max(0, strength))) * S.frameShake;
+  if (reduced || amount <= 0) return;
+  const s = Math.min(2.2, amount),
+    // How far out from the middle it landed, each way: the further, the more
+    // it turns the racket. On a leg it is low, and near the middle line.
+    across = Math.max(-1, Math.min(1, x / HEAD.a)),
+    up = Math.max(-1, Math.min(1, y / HEAD.b)),
+    // The swing it should reach, as the speed that gets it there.
+    kick = (0.36 * s * 2 * Math.PI * TWIST.hz) / TWIST.peak;
+  // Positive turn is the right side away; negative tilt is the top away.
+  twist.vy += kick * across;
+  twist.vx += kick * 0.8 * -up;
+  recoil.vz += impulseFor(0.16) * s;
+  judder.at = performance.now();
+  judder.size = 0.016 * s;
+  // Mostly about the upright for a hit at the side, mostly nodding for one at
+  // the top or the foot.
+  judder.lean = Math.atan2(Math.abs(up), Math.abs(across));
+  shakeScreen(s);
+}
+/** Shake everything on the page together, `amount` hard: a few jolts each way,
+ *  each smaller than the last. */
+function shakeScreen(amount) {
+  const reach = Math.min(16, 6 * amount),
+    jolts = 7,
+    frames = Array.from({ length: jolts + 1 }, (_, i) => {
+      const left = i === 0 || i === jolts ? 0 : reach * (1 - i / jolts) ** 1.4,
+        way = Math.random() * Math.PI * 2;
+      return {
+        translate: `${(Math.cos(way) * left).toFixed(1)}px ${(Math.sin(way) * left).toFixed(1)}px`,
+      };
+    });
+  for (const part of document.body.children)
+    if (part.tagName !== 'SCRIPT') part.animate(frames, { duration: 320, easing: 'linear' });
+  try {
+    navigator.vibrate?.([22, 28, 12]);
+  } catch {
+    // Not every browser lets a page buzz.
+  }
+}
 // The camera. `zoom` multiplies the view, `lookX/lookY` is the point on the
 // racket held at the centre of the screen, and `turn`, `pitch` and `roll` swing
 // the racket: about the upright of the screen, toward and away from you, and
@@ -2481,9 +2551,61 @@ function snapSound() {
   twang.start(t);
   twang.stop(t + 0.28);
 }
+/** A ball on the frame: a dry, hollow knock. It is worked out sample by sample
+ *  and not played on oscillators, which rang like a tone: the beam is struck
+ *  and answers at a handful of pitches that are not in tune with each other,
+ *  each gone in a few hundredths of a second, with the click of the ball on it
+ *  at the front and a breath of the strings buzzing after. No two are quite
+ *  alike. `low` is how near the handle it landed, 0 to 1: there it is duller. */
+function frameSound(strength, low = 0) {
+  if (!audio || !master) return;
+  const rate = audio.sampleRate,
+    length = Math.floor(rate * 0.22),
+    buffer = audio.createBuffer(1, length, rate),
+    samples = buffer.getChannelData(0),
+    pitch = 0.94 + Math.random() * 0.12,
+    bright = 1 - 0.6 * low,
+    // Each: its pitch, how loud it starts, and how long it takes to fall away.
+    modes = [
+      [96, 0.5 + 0.3 * low, 0.04],
+      [262, 0.55, 0.028],
+      [487, 0.42, 0.034],
+      [934, 0.34 * bright, 0.026],
+      [1560, 0.2 * bright, 0.019],
+      [2370, 0.11 * bright, 0.012],
+      [3420, 0.05 * bright, 0.008],
+    ].map(([hz, level, lasts]) => [
+      2 * Math.PI * hz * pitch * (0.98 + Math.random() * 0.04),
+      level,
+      lasts,
+    ]);
+  let peak = 0,
+    last = 0;
+  for (let i = 0; i < length; i++) {
+    const t = i / rate,
+      hiss = Math.random() * 2 - 1;
+    let v = 0;
+    for (const [w, level, lasts] of modes) v += level * Math.exp(-t / lasts) * Math.sin(w * t);
+    // The click, and the strings: only the top of the hiss, and quiet.
+    v += 0.5 * bright * hiss * Math.exp(-t / 0.0014);
+    v += 0.04 * (hiss - last) * Math.exp(-t / 0.045);
+    last = hiss;
+    samples[i] = v;
+    peak = Math.max(peak, Math.abs(v));
+  }
+  // Faded out at the end, so that it does not stop with a tick.
+  for (let i = 0; i < length; i++)
+    samples[i] *= Math.min(1, (length - i) / (rate * 0.02)) / (peak || 1);
+  const knock = audio.createBufferSource(),
+    out = audio.createGain();
+  knock.buffer = buffer;
+  out.gain.value = 0.4 + 0.35 * Math.min(1, strength);
+  knock.connect(out).connect(master);
+  knock.start();
+}
 /** Rpm on the spin chart for each radian a second the drawn ball turns at. */
 const SPIN_SLOWED = 170;
-function launchBall(x, y, onImpact, strength = 0.75) {
+function launchBall(x, y, onImpact, strength = 0.75, onFrame = false) {
   initAudio();
   const now = performance.now(),
     hit = project(x, y);
@@ -2523,6 +2645,8 @@ function launchBall(x, y, onImpact, strength = 0.75) {
     impact: reduced ? 0 : 240,
     done: false,
     onImpact,
+    // Bound for the frame and not the strings.
+    onFrame,
     spin: Math.random() * 6.28,
     // The drawn ball turns far slower than the figure says, so it can be seen
     // to turn at all; the two keep the same proportion.
@@ -2532,15 +2656,16 @@ function launchBall(x, y, onImpact, strength = 0.75) {
     outgoing,
     curve,
   };
-  labGraphs.spin({
-    start: now,
-    impact: ball.impact,
-    inTop: spinIn.top,
-    inSide: spinIn.side,
-    top: spinOut.top,
-    side: spinOut.side,
-    slice: sense < 0,
-  });
+  if (!onFrame)
+    labGraphs.spin({
+      start: now,
+      impact: ball.impact,
+      inTop: spinIn.top,
+      inSide: spinIn.side,
+      top: spinOut.top,
+      side: spinOut.side,
+      slice: sense < 0,
+    });
   if (balls.length >= 24) {
     const first = balls.shift();
     if (!first.done) {
@@ -2672,6 +2797,11 @@ function updateBalls(now) {
       const contact = project(ball.x, ball.y),
         world = unproject(contact[0] + ball.offsetX, contact[1] + ball.offsetY);
       ball.onImpact(world[0], world[1]);
+      // The frame takes no wear and tells the strings' charts nothing.
+      if (ball.onFrame) {
+        knockFrame(world[0], world[1], ball.strength);
+        continue;
+      }
       if (wear.hit(world[0], world[1], ball.strength, now)) snapSound();
       knockRacket(world[0], world[1], ball.strength);
       cockpit.strike(ball.strength);
@@ -2923,9 +3053,11 @@ function frame(now) {
   driftX = (swayX * 2 * S.drift) / 100;
   driftY = (-swayY * 2 * S.drift) / 100;
   stepRecoil(dt);
+  stepTwist(dt);
   stepCamera(now, dt);
-  tiltX = aimX + recoil.x;
-  tiltY = aimY + recoil.y;
+  const shake = judderAt(now);
+  tiltX = aimX + recoil.x + twist.x + shake * Math.sin(judder.lean);
+  tiltY = aimY + recoil.y + twist.y + shake * Math.cos(judder.lean);
   // Pushed away from you, so the whole racket takes a little perspective.
   recoilZoom = 18 / (18 + recoil.z);
   if (program && !document.hidden) {
@@ -3015,7 +3147,12 @@ function playPoint(p, old) {
     }
     if (hit) hits.push(s);
   }
-  if (!hits.length) return;
+  if (!hits.length) {
+    // A press that misses the strings may land on the frame. A drag does not
+    // count: a strum that runs off the bed would shake the racket every time.
+    if (!old) frameShot(p);
+    return;
+  }
   const now = performance.now();
   // A drag strums, and in a melody each ball is the next note of the tune, so
   // they are let through at a pace a tune can be heard at.
@@ -3035,6 +3172,40 @@ function playPoint(p, old) {
       strikeStrings(affected, ix, iy, strength);
     },
     strength,
+  );
+}
+/** Whether a point of the plane of the strings is on the frame: the beam of
+ *  the hoop, between its inside wall and its outside one, or one of the legs. */
+function onTheFrame(x, y) {
+  const out = (a, b) => (Math.abs(x / a) ** HEAD.n + Math.abs(y / b) ** HEAD.n) ** (1 / HEAD.n);
+  if (
+    out(HEAD.a + HEAD.band, HEAD.b + HEAD.band) <= 1 &&
+    out(HEAD.a - HEAD.band, HEAD.b - HEAD.band) >= 1
+  )
+    return true;
+  return LEG_LINE.some(step => Math.hypot(Math.abs(x) - step.x, y - step.y) <= step.band);
+}
+/** A ball at the frame, where the pointer is: it knocks, the strings beside it
+ *  shiver, and the racket and the page shake. */
+function frameShot(p) {
+  const [x, y] = unproject(...p);
+  if (!onTheFrame(x, y)) return;
+  const strength = S.hitStrength * 0.7;
+  launchBall(
+    x,
+    y,
+    (ix = x, iy = y) => {
+      // Down a leg, toward the handle, it knocks duller.
+      frameSound(strength, Math.max(0, Math.min(1, (-iy - HEAD.b * 0.7) / (HEAD.b * 1.4))));
+      strikeStrings(
+        stringsNear(ix, iy).filter(s => !wear.tornAt(s)),
+        ix,
+        iy,
+        0.2 + strength * 0.3,
+      );
+    },
+    strength,
+    true,
   );
 }
 function pointer(e) {

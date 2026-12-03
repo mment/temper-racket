@@ -227,6 +227,8 @@ const tune = (() => {
       rows: [
         { key: 'hitStrength', label: 'Hit strength', min: 0.2, max: 2, step: 0.05, value: 0.2 },
         { key: 'recoil', label: 'Recoil', min: 0, max: 4, step: 0.05, value: 0.45 },
+        // A ball on the frame: how hard the racket and the page shake. 0 is not at all.
+        { key: 'frameShake', label: 'Frame hit shake', min: 0, max: 3, step: 0.05, value: 1 },
         {
           key: 'recoilHz',
           label: 'Recoil speed',
