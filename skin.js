@@ -329,7 +329,16 @@ const SKIN = (() => {
     ['left', {}],
     ['right', pattern('waves', 360)],
     ['right', sticker('1.25 MM', BLACK)],
-  ].map(([lane, set, span], i) => ({ id: i + 1, lane, span, ...BLANK, ...set }));
+    // On a wall a pattern is as long as its stretch unless it is made shorter:
+    // it comes at the most a pattern can be, which is longer than any of them.
+  ].map(([lane, set, span], i) => ({
+    id: i + 1,
+    lane,
+    span,
+    ...BLANK,
+    ...set,
+    ...(span ? { size: RUN[1] } : {}),
+  }));
   const FIELDS = Object.keys(BLANK),
     fresh = () => STOCK.map(place => ({ ...place }));
   /** A value from the store, made safe to use, or the one to fall back on. */
@@ -504,11 +513,22 @@ const SKIN = (() => {
       }
       for (const { front, back, lf, lb, s0, s1 } of mine) {
         const { y0, y1 } = lane,
-          // On a wall a thing starts where the stretch does, and a pattern, or
-          // nothing, has the whole of it; on a face it is set in the middle.
+          // On a wall a thing starts where the stretch does. Nothing has the
+          // whole of it, and a pattern as much of it as it is long. The back's
+          // strip runs the other way, so there a pattern ends where the
+          // stretch does: the two halves of the wall carry it side by side.
+          onWall = (place, length, from, to) =>
+            !length
+              ? { x0: from, x1: to }
+              : place.kind !== 'pattern'
+                ? { x0: from, x1: from + length }
+                : side === 'front'
+                  ? { x0: from, x1: Math.min(to, from + length) }
+                  : { x0: Math.max(from, to - length), x1: to },
+          // On a face it is set in the middle of its room.
           set = (place, length, from, to) =>
             wall
-              ? { x0: from, x1: length && place.kind !== 'pattern' ? from + length : to }
+              ? onWall(place, length, from, to)
               : { x0: (from + to - length) / 2, x1: (from + to + length) / 2 },
           from = side === 'front' ? s0 : long - s1,
           place = side === 'front' ? front : back;

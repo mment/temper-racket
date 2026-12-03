@@ -189,14 +189,30 @@
   /** Fill a size's bar as far as it is set. */
   const fill = bar =>
     bar.style.setProperty('--fill', ((bar.value - bar.min) / (bar.max - bar.min)) * 100 + '%');
+  /** How long a place's pattern, or how big its picture, can be: the least,
+   *  the most, the step between, and what to fall back on. On a wall a pattern
+   *  starts where its stretch does and is at most as long as that; the most is
+   *  the first step at or past the stretch's end, so the bar can reach it. */
+  function reach(place) {
+    if (place.kind !== 'pattern') return { least: SIGN[0], most: SIGN[1], step: 2, usual: 96 };
+    if (LANES[place.lane].flow) return { least: RUN[0], most: RUN[1], step: 20, usual: 480 };
+    const room = place.span[1] - place.span[0];
+    return {
+      least: RUN[0],
+      most: RUN[0] + Math.ceil((room - RUN[0]) / 20) * 20,
+      step: 20,
+      usual: RUN[1],
+    };
+  }
   function syncSet(set, place) {
     const get = name => set.querySelector('.field.' + name),
       { kind } = place,
       // What it is made of: the pattern, or the sticker, it is set to.
       made = kind === 'pattern' ? PATTERNS[place.pattern] : STICKERS[place.sticker],
       label = kind === 'sticker' && made.words,
-      sized = (kind === 'pattern' || (kind === 'sticker' && !label)) && !!LANES[place.lane].flow,
-      [least, most] = kind === 'pattern' ? RUN : SIGN,
+      // A pattern has a length wherever it is; a picture has a size on a face.
+      sized = kind === 'pattern' || (kind === 'sticker' && !label && !!LANES[place.lane].flow),
+      { least, most, step } = reach(place),
       range = get('size').querySelector('input');
     get('words').hidden = kind !== 'text' && !label;
     get('pattern').hidden = kind !== 'pattern';
@@ -215,7 +231,7 @@
         : 'Colour';
     get('ground').firstChild.textContent = label ? 'Label' : (made.inks?.[1] ?? 'Second');
     get('size').firstChild.textContent = kind === 'pattern' ? 'Length' : 'Size';
-    Object.assign(range, { min: least, max: most, step: kind === 'pattern' ? 20 : 2 });
+    Object.assign(range, { min: least, max: most, step });
     range.value = Math.min(most, Math.max(least, place.size));
     for (const bar of set.querySelectorAll('input[type=range]')) fill(bar);
     get('sticker').querySelector('select').value = place.sticker;
@@ -246,9 +262,9 @@
         const sized =
           place.kind === 'pattern' || (place.kind === 'sticker' && !STICKERS[place.sticker].words);
         if ((key === 'kind' || key === 'sticker') && sized) {
-          const [least, most] = place.kind === 'pattern' ? RUN : SIGN;
-          if (place.size < least || place.size > most)
-            place.size = place.kind === 'pattern' ? 480 : 96;
+          const { least, usual } = reach(place),
+            most = place.kind === 'pattern' ? RUN[1] : SIGN[1];
+          if (place.size < least || place.size > most) place.size = usual;
         }
         if (key === 'kind' || key === 'pattern' || key === 'sticker') syncSet(set, place);
         SKIN.write(book);
