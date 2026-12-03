@@ -3147,8 +3147,14 @@ function playPoint(p, old) {
     }
     if (hit) hits.push(s);
   }
+  // A press between the strings is a hit all the same: the ball lands there,
+  // on the strings round it. A drag still has to cross a string to play it.
+  if (!hits.length && !old) {
+    const [x, y] = unproject(...p);
+    if (inTheBed(x, y)) hits.push(...stringsNear(x, y).filter(s => !wear.tornAt(s)));
+  }
   if (!hits.length) {
-    // A press that misses the strings may land on the frame. A drag does not
+    // A press that misses the bed may land on the frame. A drag does not
     // count: a strum that runs off the bed would shake the racket every time.
     if (!old) frameShot(p);
     return;
@@ -3174,15 +3180,16 @@ function playPoint(p, old) {
     strength,
   );
 }
-/** Whether a point of the plane of the strings is on the frame: the beam of
- *  the hoop, between its inside wall and its outside one, or one of the legs. */
+/** How far out a point of the plane of the strings is, against a hoop with
+ *  half-axes `a` and `b`: under 1 inside it, 1 on it. */
+const outOf = (x, y, a, b) =>
+  (Math.abs(x / a) ** HEAD.n + Math.abs(y / b) ** HEAD.n) ** (1 / HEAD.n);
+/** Whether a point of that plane is in the bed: inside the hoop's inside wall. */
+const inTheBed = (x, y) => outOf(x, y, HEAD.a - HEAD.band, HEAD.b - HEAD.band) < 1;
+/** Whether it is on the frame: the beam of the hoop, between its inside wall
+ *  and its outside one, or one of the legs. */
 function onTheFrame(x, y) {
-  const out = (a, b) => (Math.abs(x / a) ** HEAD.n + Math.abs(y / b) ** HEAD.n) ** (1 / HEAD.n);
-  if (
-    out(HEAD.a + HEAD.band, HEAD.b + HEAD.band) <= 1 &&
-    out(HEAD.a - HEAD.band, HEAD.b - HEAD.band) >= 1
-  )
-    return true;
+  if (outOf(x, y, HEAD.a + HEAD.band, HEAD.b + HEAD.band) <= 1 && !inTheBed(x, y)) return true;
   return LEG_LINE.some(step => Math.hypot(Math.abs(x) - step.x, y - step.y) <= step.band);
 }
 /** A ball at the frame, where the pointer is: it knocks, the strings beside it
